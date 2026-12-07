@@ -1,0 +1,109 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>曲谱库 · Studio17</title>
+  <link rel="stylesheet" href="{% static 'bands/site.css' %}">
+  <script defer src="{% static 'bands/vendor/vue-3.5.30.global.prod.js' %}"></script>
+  <script defer src="{% static 'bands/site.js' %}"></script>
+</head>
+<body>
+  {{ bootstrap|json_script:"studio-data" }}
+  <div id="app" v-cloak data-scores="{% url 'bands:scores' %}" data-login="{% url 'bands:sign_in' %}" data-register="{% url 'bands:sign_up' %}" data-logout="{% url 'bands:sign_out' %}">
+    <header class="topbar">
+      <div class="shell top-inner">
+        <a class="brand" href="/" aria-label="Studio17 首页"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Studio<span>17</span></a>
+        <nav aria-label="主导航"><a href="#scores" aria-current="page">曲谱库</a></nav>
+        <div class="account">
+          <template v-if="user"><span class="username" v-text="user.name"></span><button class="quiet" type="button" @click="signOut">退出</button></template>
+          <button v-else class="quiet" type="button" @click="openAuth()">登录</button>
+          <button class="button primary" type="button" @click="openPublish">＋ 发布曲谱</button>
+        </div>
+      </div>
+    </header>
+    <main class="shell">
+      <section class="hero" aria-labelledby="hero-title">
+        <img class="hero-image" src="{% static 'bands/rehearsal.jpg' %}" alt="" fetchpriority="high">
+        <div class="hero-copy">
+          <p class="kicker">STUDIO17 / 曲谱共享</p>
+          <h1 id="hero-title">排练，从一张<span>谱</span>开始。</h1>
+          <p class="hero-description">找到下一首要排的歌。也把你手上的曲谱分享给其他学生乐队。</p>
+          <a class="button primary" href="#scores">浏览曲谱</a>
+        </div>
+      </section>
+      <section class="library" id="scores" aria-labelledby="library-title">
+        <div class="library-heading">
+          <div><h2 id="library-title">社区曲谱库</h2><p v-if="!loading && !listError" class="count" v-text="total + ' 份曲谱'"></p></div>
+          <label class="search"><span aria-hidden="true">⌕</span><input type="search" v-model.trim="query" placeholder="搜索曲名、作者或关键词" aria-label="搜索曲谱" maxlength="120"></label>
+        </div>
+        <div class="filters">
+          <div class="instrument-filters" aria-label="按乐器筛选">
+            <button type="button" :aria-pressed="!instrument" @click="instrument = ''">全部</button>
+            <button v-for="[value, label] in instruments" :key="value" type="button" :aria-pressed="instrument === value" @click="instrument = value" v-text="label"></button>
+          </div>
+          <select v-model="sort" aria-label="曲谱排序"><option value="newest">最新发布</option><option value="popular">下载最多</option></select>
+        </div>
+        <p v-if="notice" class="notice" role="status" v-text="notice"></p>
+        <p v-if="loading" class="empty" role="status">正在读取曲谱…</p>
+        <div v-else-if="listError" class="empty" role="alert"><p v-text="listError"></p><button class="button secondary" type="button" @click="loadScores()">重试</button></div>
+        <div v-else-if="!scores.length" class="empty"><h3>没有匹配的曲谱</h3><p>换个搜索词或乐器试试，也可以发布一份新曲谱。</p></div>
+        <div v-else class="score-grid">
+          <article v-for="score in scores" :key="score.id" class="score-card">
+            <div class="score-art" :class="'art-' + score.instrument">
+              <span class="note-mark" aria-hidden="true" v-text="score.instrument === 'drums' ? '♩' : score.instrument === 'bass' ? '♫' : '♪'"></span>
+              <span class="format" v-text="score.format"></span>
+            </div>
+            <div class="score-body">
+              <div class="tags"><span v-text="score.instrument_label"></span><span v-text="score.difficulty_label"></span><span v-if="score.is_example">原创练习</span></div>
+              <h3 v-text="score.title"></h3>
+              <p v-if="score.artist" class="artist" v-text="score.artist"></p>
+              <p v-if="score.description" class="description" v-text="score.description"></p>
+              <div class="score-footer">
+                <div class="credit"><span v-text="score.author"></span><span v-text="score.downloads + ' 次下载'"></span></div>
+                <a class="button secondary" :href="score.download_url" download @click="refreshDownloads(score)" :aria-label="'下载《' + score.title + '》'">下载曲谱</a>
+              </div>
+            </div>
+          </article>
+        </div>
+        <div v-if="!loading && !listError && pages > 1" class="pagination" aria-label="分页">
+          <button class="button secondary" type="button" :disabled="page === 1" @click="loadScores(page - 1)">上一页</button>
+          <span v-text="page + ' / ' + pages"></span>
+          <button class="button secondary" type="button" :disabled="page === pages" @click="loadScores(page + 1)">下一页</button>
+        </div>
+      </section>
+    </main>
+    <footer class="shell footer"><a href="/">Studio17</a><a href="{% url 'admin:index' %}">管理后台</a></footer>
+    <dialog ref="dialog" aria-labelledby="dialog-title" @close="closeDialog">
+      <div class="dialog-head">
+        <h2 id="dialog-title" v-text="mode === 'publish' ? '发布曲谱' : mode === 'register' ? '注册 Studio17' : '登录 Studio17'"></h2>
+        <button class="quiet close" type="button" aria-label="关闭" @click="$refs.dialog.close()">×</button>
+      </div>
+      <form v-if="mode === 'publish'" @submit.prevent="publish">
+        <label>曲名<input name="title" required maxlength="120" placeholder="例如：排练室的一小节"></label>
+        <label>原作者或编配者 <small>选填</small><input name="artist" maxlength="120"></label>
+        <div class="field-pair">
+          <label>乐器<select name="instrument" required><option value="">请选择</option><option v-for="[value, label] in instruments" :key="value" :value="value" v-text="label"></option></select></label>
+          <label>难度<select name="difficulty" required><option value="">请选择</option><option v-for="[value, label] in difficulties" :key="value" :value="value" v-text="label"></option></select></label>
+        </div>
+        <label>排练说明 <small>选填</small><textarea name="description" maxlength="500" rows="2"></textarea></label>
+        <label>曲谱文件<input name="file" type="file" required :accept="file_types"><small>PDF、MusicXML、MXL、MIDI、PNG 或 JPG，最多 10 MB。</small></label>
+        <label class="checkbox"><input type="checkbox" name="share_permission" required> 我有权公开分享这份曲谱。</label>
+        <p v-if="formError" class="form-error" role="alert" v-text="formError"></p>
+        <button class="button primary" type="submit" :disabled="busy" v-text="busy ? '发布中…' : '发布曲谱'"></button>
+      </form>
+      <form v-else @submit.prevent="authenticate">
+        <p v-if="publishAfterLogin" class="count">登录后即可发布曲谱。</p>
+        <label>用户名<input name="username" required maxlength="150" autocomplete="username"></label>
+        <label>密码<input :key="mode" name="password1" type="password" required :autocomplete="mode === 'register' ? 'new-password' : 'current-password'"></label>
+        <label v-if="mode === 'register'">确认密码<input name="password2" type="password" required autocomplete="new-password"></label>
+        <p v-if="formError" class="form-error" role="alert" v-text="formError"></p>
+        <button class="button primary" type="submit" :disabled="busy" v-text="busy ? '处理中…' : mode === 'register' ? '创建账号' : '登录'"></button>
+        <button class="quiet switch-mode" type="button" :disabled="busy" @click="showDialog(mode === 'register' ? 'login' : 'register')" v-text="mode === 'register' ? '已有账号？登录' : '没有账号？注册'"></button>
+      </form>
+    </dialog>
+  </div>
+  <noscript>请启用 JavaScript 以浏览 Studio17 曲谱库。</noscript>
+</body>
+</html>

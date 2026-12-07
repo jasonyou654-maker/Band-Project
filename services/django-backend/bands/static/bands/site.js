@@ -1,0 +1,151 @@
+const root = document.getElementById("app");
+const bootstrap = JSON.parse(document.getElementById("studio-data").textContent);
+
+async function request(url, body) {
+  const cookie = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+  const options = body
+    ? { method: "POST", body, headers: { "X-CSRFToken": cookie ? decodeURIComponent(cookie[1]) : "" } }
+    : {};
+  const response = await fetch(url, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(data.error || "操作未完成，请重试。");
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
+
+Vue.createApp({
+  data() {
+    return {
+      ...bootstrap,
+      scores: [], total: 0, page: 1, pages: 1, query: "", instrument: "",
+      sort: "newest", loading: true, listError: "", notice: "",
+      requestId: 0, searchTimer: null, mode: "login",
+      publishAfterLogin: false, formError: "", busy: false,
+    };
+  },
+  mounted() {
+    this.loadScores();
+  },
+  watch: {
+    query() {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = setTimeout(() => this.loadScores(), 220);
+    },
+    instrument() { this.loadScores(); },
+    sort() { this.loadScores(); },
+  },
+  methods: {
+    listUrl(page) {
+      const params = new URLSearchParams({
+        q: this.query, instrument: this.instrument, sort: this.sort, page,
+      });
+      return root.dataset.scores + "?" + params;
+    },
+    async loadScores(page = 1) {
+      clearTimeout(this.searchTimer);
+      const requestId = ++this.requestId;
+      this.loading = true;
+      this.listError = "";
+      try {
+        const data = await request(this.listUrl(page));
+        if (requestId === this.requestId) {
+          this.scores = data.scores;
+          this.total = data.total;
+          this.pages = data.pages;
+          this.page = data.page;
+        }
+      } catch {
+        if (requestId === this.requestId) this.listError = "曲谱库暂时无法加载。";
+      } finally {
+        if (requestId === this.requestId) this.loading = false;
+      }
+    },
+    showDialog(mode) {
+      this.formError = "";
+      this.mode = mode;
+      if (!this.$refs.dialog.open) this.$refs.dialog.showModal();
+    },
+    openAuth(publishAfterLogin = false) {
+      this.publishAfterLogin = publishAfterLogin;
+      this.showDialog("login");
+    },
+    openPublish() {
+      if (this.user) this.showDialog("publish");
+      else this.openAuth(true);
+    },
+    closeDialog() {
+      this.formError = "";
+      this.publishAfterLogin = false;
+      this.$refs.dialog.querySelector("form")?.reset();
+    },
+    async authenticate(event) {
+      if (this.busy) return;
+      this.busy = true;
+      this.formError = "";
+      const form = new FormData(event.currentTarget);
+      const registering = this.mode === "register";
+      if (!registering) form.set("password", form.get("password1"));
+      try {
+        const result = await request(registering ? root.dataset.register : root.dataset.login, form);
+        this.user = result.user;
+        if (this.publishAfterLogin && this.$refs.dialog.open) this.showDialog("publish");
+        else this.$refs.dialog.close();
+      } catch (error) {
+        this.formError = error.message;
+      } finally {
+        this.busy = false;
+      }
+    },
+    async signOut() {
+      try {
+        this.user = (await request(root.dataset.logout, new FormData())).user;
+        this.notice = "已退出登录。";
+      } catch (error) {
+        this.notice = error.message;
+      }
+    },
+    async publish(event) {
+      if (this.busy) return;
+      const form = new FormData(event.currentTarget);
+      if (form.get("file").size > 10 * 1024 * 1024) {
+        this.formError = "曲谱文件不能超过 10 MB。";
+        return;
+      }
+      this.busy = true;
+      this.formError = "";
+      try {
+        const { score } = await request(root.dataset.scores, form);
+        this.$refs.dialog.close();
+        this.query = "";
+        this.instrument = "";
+        this.sort = "newest";
+        this.notice = "已发布《" + score.title + "》。";
+        await this.$nextTick();
+        await this.loadScores();
+        document.getElementById("scores").scrollIntoView();
+      } catch (error) {
+        if (error.status === 401) {
+          this.user = null;
+          this.openAuth(true);
+        }
+        this.formError = error.message;
+      } finally {
+        this.busy = false;
+      }
+    },
+    refreshDownloads(score) {
+      setTimeout(async () => {
+        try {
+          const { scores } = await request(this.listUrl(this.page));
+          const updated = scores.find((item) => item.id === score.id);
+          if (updated) score.downloads = updated.downloads;
+        } catch {
+          // The browser download proceeds independently of this count update.
+        }
+      }, 650);
+    },
+  },
+}).mount(root);
