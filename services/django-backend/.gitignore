@@ -2,3 +2,5 @@
 /db.sqlite3-*
 /.venv/
 /staticfiles/
+/bands/static/bands/vendor/opensheetmusicdisplay-2.1.2.min.js
+/bands/static/bands/vendor/opensheetmusicdisplay-LICENSE.txt
