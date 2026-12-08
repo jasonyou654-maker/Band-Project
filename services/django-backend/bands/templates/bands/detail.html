@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ score.title }} · Studio17</title>
   <link rel="stylesheet" href="{% static 'bands/site.css' %}">
-  <link rel="stylesheet" href="{% static 'bands/detail.css' %}">
+  <link rel="stylesheet" href="{% static 'bands/detail.css' %}?v=2">
   {% if preview_kind == "notation" %}
     {% if osmd_local %}
       <script defer src="{% static osmd_local %}"></script>
@@ -17,7 +17,7 @@
   {% if preview_kind == "notation" %}
     <script defer src="{% static 'bands/notation.js' %}"></script>
   {% endif %}
-  <script defer src="{% static 'bands/detail.js' %}"></script>
+  <script defer src="{% static 'bands/detail.js' %}?v=2"></script>
 </head>
 <body>
 <header class="topbar">
@@ -39,15 +39,16 @@
       {% if score.artist %}<p>{{ score.artist }}</p>{% endif %}
     </div>
     <div class="detail-actions">
-      {% if request.user.is_authenticated %}
-        <div id="score-reactions">
+      <div class="score-reactions"{% if request.user.is_authenticated %} id="score-reactions"{% endif %}>
+        {% if request.user.is_authenticated %}
           {% csrf_token %}
-          <button class="button secondary" type="button" data-kind="favorite" data-url="{% url 'bands:react' score.pk 'favorite' %}" aria-pressed="{{ reactions.favorite|yesno:'true,false' }}"><span>收藏</span></button>
-          <button class="button secondary" type="button" data-kind="like" data-url="{% url 'bands:react' score.pk 'like' %}" aria-pressed="{{ reactions.like|yesno:'true,false' }}"><span>点赞</span> <span data-like-count>{{ reactions.likes }}</span></button>
-        </div>
-      {% else %}
-        <a class="button secondary" href="/?login=1&amp;score={{ score.pk }}">登录后收藏或点赞 · {{ reactions.likes }} 赞</a>
-      {% endif %}
+          <button class="reaction-button" type="button" data-kind="favorite" data-url="{% url 'bands:react' score.pk 'favorite' %}" aria-label="收藏" title="收藏" aria-pressed="{{ reactions.favorite|yesno:'true,false' }}"><span class="reaction-icon" aria-hidden="true"></span></button>
+          <button class="reaction-button" type="button" data-kind="like" data-url="{% url 'bands:react' score.pk 'like' %}" aria-label="点赞" title="点赞" aria-pressed="{{ reactions.like|yesno:'true,false' }}"><span class="reaction-icon" aria-hidden="true"></span><span data-like-count>{{ reactions.likes }}</span></button>
+        {% else %}
+          <a class="reaction-button" data-kind="favorite" href="/?login=1&amp;score={{ score.pk }}" aria-label="登录后收藏" title="登录后收藏"><span class="reaction-icon" aria-hidden="true"></span></a>
+          <a class="reaction-button" data-kind="like" href="/?login=1&amp;score={{ score.pk }}" aria-label="登录后点赞" title="登录后点赞"><span class="reaction-icon" aria-hidden="true"></span><span>{{ reactions.likes }}</span></a>
+        {% endif %}
+      </div>
       <a class="button primary" href="{% url 'bands:download_score' score.pk %}" download>下载原谱</a>
     </div>
   </div>

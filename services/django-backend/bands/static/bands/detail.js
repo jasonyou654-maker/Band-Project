@@ -1,18 +1,10 @@
 const reactions = document.getElementById("score-reactions");
 const notice = document.getElementById("reaction-notice");
 
-function setReaction(button, selected) {
-  button.setAttribute("aria-pressed", String(selected));
-  if (button.dataset.kind === "favorite") {
-    button.querySelector("span").textContent = selected ? "已收藏" : "收藏";
-  }
-}
-
 if (reactions) {
   const buttons = [...reactions.querySelectorAll("button[data-kind]")];
   const token = reactions.querySelector("[name=csrfmiddlewaretoken]").value;
   for (const button of buttons) {
-    setReaction(button, button.getAttribute("aria-pressed") === "true");
     button.addEventListener("click", async () => {
       buttons.forEach((item) => { item.disabled = true; });
       notice.textContent = "";
@@ -25,9 +17,10 @@ if (reactions) {
         });
         if (!response.ok) throw new Error();
         const state = await response.json();
-        buttons.forEach((item) => setReaction(item, state[item.dataset.kind]));
+        buttons.forEach((item) => {
+          item.setAttribute("aria-pressed", String(state[item.dataset.kind]));
+        });
         reactions.querySelector("[data-like-count]").textContent = state.likes;
-        notice.textContent = selected === "1" ? "已" + (button.dataset.kind === "favorite" ? "收藏" : "点赞") : "已取消";
       } catch {
         notice.textContent = "操作未完成，请刷新页面后重试。";
       } finally {
