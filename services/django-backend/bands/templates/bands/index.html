@@ -8,11 +8,12 @@
   <link rel="stylesheet" href="{% static 'bands/site.css' %}">
   <link rel="stylesheet" href="{% static 'bands/detail.css' %}">
   <script defer src="{% static 'bands/vendor/vue-3.5.30.global.prod.js' %}"></script>
+  <script defer src="{% static 'bands/notation.js' %}"></script>
   <script defer src="{% static 'bands/site.js' %}"></script>
 </head>
 <body>
   {{ bootstrap|json_script:"studio-data" }}
-  <div id="app" v-cloak data-scores="{% url 'bands:scores' %}" data-login="{% url 'bands:sign_in' %}" data-register="{% url 'bands:sign_up' %}" data-logout="{% url 'bands:sign_out' %}">
+  <div id="app" v-cloak data-notation="{% static 'bands/vendor/opensheetmusicdisplay-2.1.2.min.js' %}" data-scores="{% url 'bands:scores' %}" data-login="{% url 'bands:sign_in' %}" data-register="{% url 'bands:sign_up' %}" data-logout="{% url 'bands:sign_out' %}">
     <header class="topbar">
       <div class="shell top-inner">
         <a class="brand" href="/" aria-label="Studio17 首页"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Studio<span>17</span></a>
@@ -52,21 +53,25 @@
         <div v-else-if="!scores.length" class="empty"><h3 v-text="saved ? '没有匹配的收藏' : '没有匹配的曲谱'"></h3><p v-text="saved ? '在曲谱详情页点收藏，即可在这里找到。' : '换个搜索词或乐器试试，也可以发布一份新曲谱。'"></p></div>
         <div v-else class="score-grid">
           <article v-for="score in scores" :key="score.id" class="score-card">
-            <div class="score-art" :class="'art-' + score.instrument">
-              <span class="note-mark" aria-hidden="true" v-text="score.instrument === 'drums' ? '♩' : score.instrument === 'bass' ? '♫' : '♪'"></span>
-              <span class="format" v-text="score.format"></span>
-            </div>
-            <div class="score-body">
-              <div class="tags"><span v-text="score.instrument_label"></span><span v-text="score.difficulty_label"></span><span v-if="score.is_example">原创练习</span></div>
-              <h3><a class="score-title-link" :href="score.detail_url" v-text="score.title"></a></h3>
-              <p v-if="score.artist" class="artist" v-text="score.artist"></p>
-              <p v-if="score.description" class="description" v-text="score.description"></p>
-              <div class="score-footer">
-                <div class="credit"><span v-text="score.author"></span><span v-text="score.downloads + ' 次下载'"></span></div>
-                <a class="quiet" :href="score.detail_url">预览</a>
-                <a class="button secondary" :href="score.download_url" download @click="refreshDownloads(score)" :aria-label="'下载《' + score.title + '》'">下载曲谱</a>
+            <a class="score-card-link" :href="score.detail_url" :aria-labelledby="'score-title-' + score.id">
+              <div class="score-art" aria-hidden="true">
+                <div v-if="score.preview_kind === 'notation'" class="score-notation" v-score-notation="score"></div>
+                <img v-else-if="score.preview_url && !failedPreviews.has(score.id)" class="score-thumbnail"
+                     :src="score.preview_url" alt="" loading="lazy" decoding="async" @error="failedPreviews.add(score.id)">
+                <span v-else class="score-preview-status" v-text="score.preview_url ? '暂时无法加载谱面' : '此格式暂无谱面预览'"></span>
+                <span class="format" v-text="score.format"></span>
               </div>
-            </div>
+              <div class="score-body">
+                <div class="tags"><span v-text="score.instrument_label"></span><span v-text="score.difficulty_label"></span><span v-if="score.is_example">原创练习</span></div>
+                <h3 :id="'score-title-' + score.id" v-text="score.title"></h3>
+                <p v-if="score.artist" class="artist" v-text="score.artist"></p>
+                <p v-if="score.description" class="description" v-text="score.description"></p>
+                <div class="score-footer">
+                  <div class="credit"><span v-text="score.author"></span><span v-text="score.downloads + ' 次下载'"></span></div>
+                  <span class="score-open">查看曲谱</span>
+                </div>
+              </div>
+            </a>
           </article>
         </div>
         <div v-if="!loading && !listError && pages > 1" class="pagination" aria-label="分页">

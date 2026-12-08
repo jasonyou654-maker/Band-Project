@@ -62,13 +62,16 @@ h1, h2, h3, p { margin-top: 0; }
 .instrument-filters button, select { min-height: 38px; padding: 6px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); color: var(--muted); font-size: .9rem; }
 .instrument-filters button:hover, .instrument-filters button[aria-pressed="true"] { color: #5933b9; border-color: #a891d6; background: #f0e9ff; }
 .score-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; }
-.score-card { min-width: 0; border: 1px solid var(--edge); overflow: hidden; border-radius: 12px; background: var(--panel); display: flex; flex-direction: column; }
-.score-art { --art-bg: #e9ddff; --art-fg: #5933b9; height: 110px; position: relative; display: grid; place-items: center; overflow: hidden; background: var(--art-bg); color: var(--art-fg); }
-.score-art::before { content: ""; position: absolute; inset: 15% -5%; transform: rotate(-12deg); background: repeating-linear-gradient(transparent 0 13px, #33214a26 13px 14px); }
-.art-bass, .art-guitar { --art-bg: #dff19f; --art-fg: #344611; }
-.art-drums, .art-voice { --art-bg: #ffd2ad; --art-fg: #742e38; }
-.art-band { --art-bg: #ced9ff; --art-fg: #353189; }
-.note-mark { position: relative; font: 700 4.8rem/1 Georgia, serif; transform: rotate(-11deg); }
+.score-card { min-width: 0; border: 1px solid var(--edge); overflow: hidden; border-radius: 12px; background: var(--panel); display: flex; }
+.score-card:hover, .score-card:focus-within { border-color: #a891d6; }
+.score-card-link { display: flex; flex: 1; flex-direction: column; min-width: 0; color: inherit; text-decoration: none; }
+.score-card-link:focus-visible { outline: 2px solid var(--purple); outline-offset: -3px; border-radius: inherit; }
+.score-art { height: clamp(116px, 14vw, 178px); position: relative; overflow: hidden; background: #fcfbf7; border-bottom: 1px solid var(--edge); }
+.score-thumbnail { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.score-notation { width: 100%; padding: 20px 10px 0; }
+.score-preview-status { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: .9rem; }
+.score-open { color: var(--purple); font-size: .9rem; font-weight: 650; }
+.score-card-link:hover .score-open, .score-card-link:focus-visible .score-open { text-decoration: underline; }
 .format { position: absolute; top: 10px; right: 10px; padding: 3px 7px; border-radius: 5px; background: #fffdf7; color: #312642; font: 700 .74rem/1.35 ui-monospace, monospace; }
 .score-body { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 17px; overflow-wrap: anywhere; }
 .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }

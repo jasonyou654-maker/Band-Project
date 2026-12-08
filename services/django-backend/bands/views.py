@@ -13,6 +13,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from .detail_views import PREVIEW_TYPES
 from .forms import SCORE_TYPES, ScoreForm
 from .models import Score, ScoreReaction
 
@@ -29,6 +30,12 @@ def score_data(score):
     author = "Studio17" if score.is_example else "社区成员"
     if score.uploader:
         author = score.uploader.first_name or score.uploader.username
+    extension = Path(score.filename).suffix.lower()
+    preview_kind = PREVIEW_TYPES.get(extension, ("", ""))[0]
+    preview_url = None
+    if preview_kind:
+        route = "bands:pdf_thumbnail" if preview_kind == "pdf" else "bands:preview"
+        preview_url = reverse(route, args=[score.pk])
     return {
         "id": score.pk,
         "title": score.title,
@@ -39,8 +46,10 @@ def score_data(score):
         "description": score.description,
         "author": author,
         "is_example": score.is_example,
-        "format": Path(score.filename).suffix[1:].upper(),
+        "format": extension[1:].upper(),
         "downloads": score.downloads,
+        "preview_kind": preview_kind,
+        "preview_url": preview_url,
         "detail_url": reverse("bands:detail", args=[score.pk]),
         "download_url": reverse("bands:download_score", args=[score.pk]),
     }

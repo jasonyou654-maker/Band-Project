@@ -14,6 +14,9 @@
       <script defer src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@2.1.2/build/opensheetmusicdisplay.min.js" integrity="sha384-12lItsNRZQLTAONzjzkiAB2oOKC7L9JPNqWBHro/ug0hLJZTmGxbr0V2JRt8KwC2" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     {% endif %}
   {% endif %}
+  {% if preview_kind == "notation" %}
+    <script defer src="{% static 'bands/notation.js' %}"></script>
+  {% endif %}
   <script defer src="{% static 'bands/detail.js' %}"></script>
 </head>
 <body>

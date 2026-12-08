@@ -1,11 +1,12 @@
 from io import BytesIO
 from pathlib import Path
+from threading import Lock
 from zipfile import BadZipFile, ZipFile
 
 from django.contrib.staticfiles import finders
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
-from django.views.decorators.cache import never_cache
+from django.views.decorators.cache import cache_control, never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
@@ -21,6 +22,9 @@ PREVIEW_TYPES = {
     ".xml": ("notation", "application/vnd.recordare.musicxml+xml"),
     ".mxl": ("notation", "application/vnd.recordare.musicxml"),
 }
+
+
+PDF_RENDER_LOCK = Lock()
 
 
 def reaction_state(score, user):
@@ -69,6 +73,36 @@ def preview(request, score_id):
     response["X-Content-Type-Options"] = "nosniff"
     response["X-Frame-Options"] = "SAMEORIGIN"
     return response
+
+
+@require_GET
+@cache_control(public=True, max_age=300)
+def pdf_thumbnail(request, score_id):
+    import pypdfium2 as pdfium
+
+    score = get_object_or_404(Score, pk=score_id, filename__iendswith=".pdf")
+    result = BytesIO()
+    # PDFium calls must be serialized within each process.
+    with PDF_RENDER_LOCK:
+        try:
+            with pdfium.PdfDocument(bytes(score.content)) as document:
+                if not len(document):
+                    raise Http404
+                page = document[0]
+                try:
+                    width, height = page.get_size()
+                    if not (0 < width < float("inf") and 0 < height < float("inf")):
+                        raise Http404
+                    bitmap = page.render(scale=min(720 / width, 1080 / height), draw_annots=False)
+                    try:
+                        bitmap.to_pil().convert("RGB").save(result, format="JPEG", quality=85)
+                    finally:
+                        bitmap.close()
+                finally:
+                    page.close()
+        except (pdfium.PdfiumError, ValueError, OverflowError) as error:
+            raise Http404 from error
+    return HttpResponse(result.getvalue(), content_type="image/jpeg")
 
 
 @require_POST

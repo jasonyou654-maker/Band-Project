@@ -22,7 +22,7 @@ Vue.createApp({
     return {
       ...bootstrap,
       saved: Boolean(bootstrap.user) && navigation.get("saved") === "1",
-      scores: [], total: 0, page: 1, pages: 1, query: "", instrument: "",
+      scores: [], failedPreviews: new Set(), total: 0, page: 1, pages: 1, query: "", instrument: "",
       sort: "newest", loading: true, listError: "", notice: "",
       requestId: 0, searchTimer: null, mode: "login",
       publishAfterLogin: false, formError: "", busy: false,
@@ -148,16 +148,30 @@ Vue.createApp({
         this.busy = false;
       }
     },
-    refreshDownloads(score) {
-      setTimeout(async () => {
-        try {
-          const { scores } = await request(this.listUrl(this.page));
-          const updated = scores.find((item) => item.id === score.id);
-          if (updated) score.downloads = updated.downloads;
-        } catch {
-          // The browser download proceeds independently of this count update.
-        }
-      }, 650);
-    },
+  },
+}).directive("score-notation", {
+  mounted(host, { value: score }) {
+    const status = document.createElement("span");
+    status.className = "score-preview-status";
+    status.textContent = "正在加载谱面…";
+    host.replaceChildren(status);
+    const observer = new IntersectionObserver(async ([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      try {
+        await loadScoreRenderer(root.dataset.notation);
+        if (!host.isConnected) return;
+        status.remove();
+        await renderScoreNotation(host, score.preview_url, score.format, { thumbnail: true });
+      } catch {
+        status.textContent = "暂时无法加载谱面";
+        host.replaceChildren(status);
+      }
+    }, { rootMargin: "160px" });
+    observer.observe(host);
+    host.stopPreview = () => observer.disconnect();
+  },
+  unmounted(host) {
+    host.stopPreview();
   },
 }).mount(root);

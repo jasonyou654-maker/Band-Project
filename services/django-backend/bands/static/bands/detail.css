@@ -1,6 +1,6 @@
 .score-detail { padding-block: 30px 56px; }
 .detail-back { color: var(--purple); font-weight: 650; }
-.detail-back:hover, .score-title-link:hover { text-decoration: underline; }
+.detail-back:hover { text-decoration: underline; }
 .detail-heading, .detail-actions, #score-reactions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .detail-heading { justify-content: space-between; margin-top: 24px; }
 .detail-heading h1 { margin: 0; font-size: clamp(1.9rem, 6vw, 3.4rem); line-height: 1.2; overflow-wrap: anywhere; }
@@ -17,6 +17,5 @@
 .score-image { display: block; max-width: 100%; height: auto; margin-inline: auto; }
 .score-pdf { width: 100%; height: clamp(420px, 72vh, 860px); border: 1px solid var(--edge); }
 #notation { overflow: auto; background: white; }
-.score-title-link { color: inherit; }
 .saved-link { color: var(--purple); font-weight: 700; }
 @media (max-width: 760px) { .detail-layout { grid-template-columns: minmax(0, 1fr); } }

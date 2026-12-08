@@ -4,3 +4,5 @@ gunicorn>=23,<24
 whitenoise>=6.9,<7
 dj-database-url>=3,<4
 psycopg[binary]>=3.2,<4
+pypdfium2>=5,<6
+Pillow>=11,<13

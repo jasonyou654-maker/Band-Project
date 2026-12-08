@@ -37,33 +37,10 @@ if (reactions) {
   }
 }
 
-async function renderNotation(host) {
-  const status = document.getElementById("preview-status");
-  try {
-    const response = await fetch(host.dataset.source);
-    if (!response.ok) throw new Error();
-    const compressed = host.dataset.format === "MXL";
-    const input = compressed ? await response.blob() : await response.text();
-    const sourceLayout = !compressed && /(?:new-page|new-system)\s*=\s*["']yes["']/.test(input);
-    const notation = new window.opensheetmusicdisplay.OpenSheetMusicDisplay(host, {
-      autoResize: true,
-      backend: "svg",
-      drawTitle: false,
-      drawComposer: false,
-      drawingParameters: "default",
-      pageFormat: sourceLayout ? "A4_P" : "Endless",
-      newSystemFromXML: sourceLayout,
-      newPageFromXML: sourceLayout,
-      newSystemFromNewPageInXML: sourceLayout,
-      setWantedStemDirectionByXml: true,
-    });
-    await notation.load(input);
-    notation.render();
-    status.hidden = true;
-  } catch {
-    status.textContent = "暂时无法显示五线谱，你仍可下载原谱。";
-  }
-}
-
 const notation = document.getElementById("notation");
-if (notation) renderNotation(notation);
+if (notation) {
+  const status = document.getElementById("preview-status");
+  renderScoreNotation(notation, notation.dataset.source, notation.dataset.format)
+    .then(() => { status.hidden = true; })
+    .catch(() => { status.textContent = "暂时无法显示五线谱，你仍可下载原谱。"; });
+}
