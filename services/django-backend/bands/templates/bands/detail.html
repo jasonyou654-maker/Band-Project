@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ score.title }} · Studio17</title>
   <link rel="stylesheet" href="{% static 'bands/site.css' %}">
-  <link rel="stylesheet" href="{% static 'bands/detail.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'bands/detail.css' %}?v=3">
   {% if preview_kind == "notation" %}
     {% if osmd_local %}
       <script defer src="{% static osmd_local %}"></script>
@@ -53,11 +53,11 @@
     </div>
   </div>
   <p id="reaction-notice" role="status"></p>
-  <div class="detail-layout">
+  <div class="detail-layout{% if preview_kind == "pdf" %} detail-layout-pdf{% endif %}">
     <section class="detail-panel" aria-labelledby="preview-title">
       <h2 id="preview-title">曲谱预览</h2>
       {% if preview_kind == "pdf" %}
-        <iframe class="score-pdf" title="{{ score.title }} PDF 曲谱" src="{% url 'bands:preview' score.pk %}"></iframe>
+        <iframe class="score-pdf" title="{{ score.title }} PDF 曲谱" src="{% url 'bands:preview' score.pk %}#page=1&amp;view=Fit"></iframe>
         <p class="preview-status">浏览器无法显示时，可下载原谱。</p>
       {% elif preview_kind == "image" %}
         <img class="score-image" alt="{{ score.title }} 曲谱" src="{% url 'bands:preview' score.pk %}">

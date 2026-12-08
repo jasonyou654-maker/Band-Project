@@ -16,13 +16,14 @@
 #reaction-notice { margin: 8px 0; color: var(--purple); }
 #reaction-notice:empty { margin: 0; }
 .detail-layout { margin-top: 18px; display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.detail-layout-pdf { grid-template-columns: minmax(0, 1fr) minmax(210px, 255px); }
 .detail-panel { min-width: 0; padding: clamp(14px, 3vw, 24px); border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); }
 .detail-panel h2 { margin-bottom: 14px; font-size: 1.2rem; }
 .score-description { overflow-wrap: anywhere; white-space: pre-wrap; }
 .score-info dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 0; color: var(--muted); }
 .score-info dd { margin: 0; overflow-wrap: anywhere; color: var(--text); }
 .score-image { display: block; max-width: 100%; height: auto; margin-inline: auto; }
-.score-pdf { width: 100%; height: clamp(420px, 72vh, 860px); border: 1px solid var(--edge); }
+.score-pdf { display: block; width: 100%; max-width: 840px; min-height: 420px; aspect-ratio: 210 / 310; margin-inline: auto; border: 1px solid var(--edge); }
 #notation { overflow: auto; background: white; }
 .saved-link { color: var(--purple); font-weight: 700; }
 @media (max-width: 760px) { .detail-layout { grid-template-columns: minmax(0, 1fr); } }
