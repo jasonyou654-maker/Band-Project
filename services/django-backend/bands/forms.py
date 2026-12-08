@@ -1,8 +1,11 @@
 from pathlib import Path
+from uuid import uuid4
 
 from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm
 
-from .models import Score
+from .models import AccountEmail, Score
 
 
 SCORE_TYPES = {
@@ -44,3 +47,26 @@ class ScoreForm(forms.ModelForm):
         elif not header.startswith(prefix):
             raise forms.ValidationError("文件内容与扩展名不符。")
         return upload
+
+
+
+class EmailRegistrationForm(UserCreationForm):
+    email = forms.EmailField(max_length=254)
+    first_name = forms.CharField(max_length=40)
+
+    class Meta(UserCreationForm.Meta):
+        fields = ("email", "first_name")
+
+    def clean_email(self):
+        address = self.cleaned_data["email"].lower()
+        if get_user_model().objects.filter(email__iexact=address).exists():
+            raise forms.ValidationError("这个邮箱已被使用。")
+        return address
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.username = uuid4().hex
+        if commit:
+            user.save()
+            AccountEmail.objects.create(user=user, address=user.email)
+        return user

@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>曲谱库 · Studio17</title>
+  <title>{% if account_page %}个人账户{% else %}曲谱库{% endif %} · Studio17</title>
   <link rel="stylesheet" href="{% static 'bands/site.css' %}">
   <link rel="stylesheet" href="{% static 'bands/detail.css' %}">
   <script defer src="{% static 'bands/vendor/vue-3.5.30.global.prod.js' %}"></script>
@@ -17,15 +17,29 @@
     <header class="topbar">
       <div class="shell top-inner">
         <a class="brand" href="/" aria-label="Studio17 首页"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Studio<span>17</span></a>
-        <nav aria-label="主导航"><a href="#scores" aria-current="page">曲谱库</a></nav>
+        <nav aria-label="主导航"><a href="/#scores"{% if not account_page %} aria-current="page"{% endif %}>曲谱库</a></nav>
         <div class="account">
-          <template v-if="user"><a class="quiet saved-link" :href="saved ? '/#scores' : '/?saved=1#scores'" v-text="saved ? '全部曲谱' : '我的收藏'"></a><span class="username" v-text="user.name"></span><button class="quiet" type="button" @click="signOut">退出</button></template>
+          <template v-if="user">
+            <a class="quiet saved-link" href="{% url 'bands:account' %}"{% if account_page %} aria-current="page"{% endif %}>个人账户</a>
+            <button class="quiet" type="button" @click="signOut">退出</button>
+          </template>
           <button v-else class="quiet" type="button" @click="openAuth()">登录</button>
           <button class="button primary" type="button" @click="openPublish">＋ 发布曲谱</button>
         </div>
       </div>
     </header>
     <main class="shell">
+      {% if account_page %}
+      <section class="account-summary" aria-labelledby="account-title">
+        <h1 id="account-title">个人账户</h1>
+        <p class="account-name" v-text="user.name"></p>
+        <p v-if="account_email" class="count" v-text="account_email"></p>
+        <nav class="account-tabs" aria-label="个人曲谱">
+          <a class="button secondary" href="{% url 'bands:account' %}" :aria-current="saved ? 'page' : null">我的收藏</a>
+          <a class="button secondary" href="{% url 'bands:account' %}?tab=uploads" :aria-current="mine ? 'page' : null">我的发布</a>
+        </nav>
+      </section>
+      {% else %}
       <section class="hero" aria-labelledby="hero-title">
         <img class="hero-image" src="{% static 'bands/rehearsal.jpg' %}" alt="" fetchpriority="high">
         <div class="hero-copy">
@@ -35,9 +49,10 @@
           <a class="button primary" href="#scores">浏览曲谱</a>
         </div>
       </section>
+      {% endif %}
       <section class="library" id="scores" aria-labelledby="library-title">
         <div class="library-heading">
-          <div><h2 id="library-title" v-text="saved ? '我的收藏' : '社区曲谱库'"></h2><p v-if="!loading && !listError" class="count" v-text="total + ' 份曲谱'"></p></div>
+          <div><h2 id="library-title" v-text="saved ? '我的收藏' : mine ? '我的发布' : '社区曲谱库'"></h2><p v-if="!loading && !listError" class="count" v-text="total + ' 份曲谱'"></p></div>
           <label class="search"><span aria-hidden="true">⌕</span><input type="search" v-model.trim="query" placeholder="搜索曲名、作者或关键词" aria-label="搜索曲谱" maxlength="120"></label>
         </div>
         <div class="filters">
@@ -50,7 +65,7 @@
         <p v-if="notice" class="notice" role="status" v-text="notice"></p>
         <p v-if="loading" class="empty" role="status">正在读取曲谱…</p>
         <div v-else-if="listError" class="empty" role="alert"><p v-text="listError"></p><button class="button secondary" type="button" @click="loadScores()">重试</button></div>
-        <div v-else-if="!scores.length" class="empty"><h3 v-text="saved ? '没有匹配的收藏' : '没有匹配的曲谱'"></h3><p v-text="saved ? '在曲谱详情页点收藏，即可在这里找到。' : '换个搜索词或乐器试试，也可以发布一份新曲谱。'"></p></div>
+        <div v-else-if="!scores.length" class="empty"><h3 v-text="saved ? '没有匹配的收藏' : mine ? '没有匹配的发布' : '没有匹配的曲谱'"></h3><p v-text="saved ? '在曲谱详情页点收藏，即可在这里找到。' : '可以调整筛选条件，或发布一份新曲谱。'"></p></div>
         <div v-else class="score-grid">
           <article v-for="score in scores" :key="score.id" class="score-card">
             <a class="score-card-link" :href="score.detail_url" :aria-labelledby="'score-title-' + score.id">
@@ -102,7 +117,11 @@
       </form>
       <form v-else @submit.prevent="authenticate">
         <p v-if="publishAfterLogin" class="count">登录后即可发布曲谱。</p>
-        <label>用户名<input name="username" required maxlength="150" autocomplete="username"></label>
+        <template v-if="mode === 'register'">
+          <label>昵称<input name="first_name" required maxlength="40" autocomplete="nickname"><small>昵称会显示在你发布的曲谱上。</small></label>
+          <label>邮箱<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
+        </template>
+        <label v-else>邮箱或用户名<input name="username" required maxlength="254" autocomplete="username"></label>
         <label>密码<input :key="mode" name="password1" type="password" required :autocomplete="mode === 'register' ? 'new-password' : 'current-password'"></label>
         <label v-if="mode === 'register'">确认密码<input name="password2" type="password" required autocomplete="new-password"></label>
         <p v-if="formError" class="form-error" role="alert" v-text="formError"></p>

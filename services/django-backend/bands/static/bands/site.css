@@ -120,3 +120,9 @@ dialog .checkbox { display: flex; align-items: center; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+.account-summary { padding-top: 32px; overflow-wrap: anywhere; }
+.account-summary h1 { margin-bottom: 8px; font-size: clamp(1.75rem, 5vw, 2.5rem); }
+.account-name { margin-bottom: 4px; font-weight: 700; }
+.account-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.account-tabs a[aria-current="page"] { border-color: var(--purple); color: white; background: var(--purple); }

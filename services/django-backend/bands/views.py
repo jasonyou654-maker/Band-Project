@@ -7,15 +7,15 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import F, Q
 from django.http import FileResponse, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .detail_views import PREVIEW_TYPES
-from .forms import SCORE_TYPES, ScoreForm
-from .models import Score, ScoreReaction
+from .forms import SCORE_TYPES, EmailRegistrationForm, ScoreForm
+from .models import AccountEmail, Score, ScoreReaction
 
 
 def identity(user):
@@ -59,8 +59,24 @@ def score_data(score):
 @never_cache
 @ensure_csrf_cookie
 def index(request):
+    return render_library(request)
+
+
+@require_GET
+@never_cache
+@ensure_csrf_cookie
+def account(request):
+    if not request.user.is_authenticated:
+        return redirect(reverse("bands:index") + "?login=1&account=1")
+    return render_library(request, account_page=True)
+
+
+def render_library(request, *, account_page=False):
     return render(request, "bands/index.html", {
+        "account_page": account_page,
         "bootstrap": {
+            "account_page": account_page,
+            "account_email": request.user.email if account_page else "",
             "user": identity(request.user),
             "instruments": list(Score.Instrument.choices),
             "difficulties": list(Score.Difficulty.choices),
@@ -87,10 +103,14 @@ def scores(request):
         return JsonResponse({"score": score_data(score)}, status=201)
 
     queryset = Score.objects.defer("content").select_related("uploader")
-    if request.GET.get("saved") == "1":
-        if not request.user.is_authenticated:
-            return JsonResponse({"error": "请先登录查看收藏。"}, status=401)
+    saved = request.GET.get("saved") == "1"
+    uploaded = request.GET.get("mine") == "1"
+    if (saved or uploaded) and not request.user.is_authenticated:
+        return JsonResponse({"error": "请先登录查看个人曲谱。"}, status=401)
+    if saved:
         queryset = queryset.filter(reactions__user=request.user, reactions__kind=ScoreReaction.Kind.FAVORITE)
+    if uploaded:
+        queryset = queryset.filter(uploader=request.user)
     query = request.GET.get("q", "").strip()[:120]
     instrument = request.GET.get("instrument", "")
     if query:
@@ -123,24 +143,35 @@ def download_score(request, score_id):
 
 
 @require_POST
+@never_cache
 def sign_in(request):
-    form = AuthenticationForm(request, data=request.POST)
+    data = request.POST.copy()
+    identifier = data.get("username", "").strip()
+    if "@" in identifier and len(identifier) <= 254:
+        account_email = AccountEmail.objects.select_related("user").filter(address=identifier.lower()).first()
+        if account_email is not None:
+            data["username"] = account_email.user.get_username()
+    form = AuthenticationForm(request, data=data)
     if not form.is_valid():
-        return JsonResponse({"error": "用户名或密码有误。"}, status=400)
+        return JsonResponse({"error": "邮箱、用户名或密码有误。"}, status=400)
     login(request, form.get_user())
     return JsonResponse({"user": identity(request.user)})
 
 
 @require_POST
+@never_cache
 def sign_up(request):
-    form = UserCreationForm(request.POST)
+    email_registration = "email" in request.POST or not request.POST.get("username")
+    form_class = EmailRegistrationForm if email_registration else UserCreationForm
+    form = form_class(request.POST)
     if not form.is_valid():
         return form_error(form)
     try:
         with transaction.atomic():
             user = form.save()
     except IntegrityError:
-        return JsonResponse({"error": "这个用户名已被使用。"}, status=400)
+        message = "这个邮箱已被使用。" if email_registration else "这个用户名已被使用。"
+        return JsonResponse({"error": message}, status=400)
     login(request, user)
     return JsonResponse({"user": identity(user)}, status=201)
 

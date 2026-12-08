@@ -25,7 +25,7 @@
     <a class="brand" href="/" aria-label="Studio17 首页"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Studio<span>17</span></a>
     <nav aria-label="主导航"><a href="/#scores">曲谱库</a></nav>
     <div class="account">
-      {% if request.user.is_authenticated %}<a class="quiet" href="/?saved=1#scores">我的收藏</a>{% endif %}
+      {% if request.user.is_authenticated %}<a class="quiet" href="{% url 'bands:account' %}">我的收藏</a>{% endif %}
       <a class="button primary" href="/?publish=1">＋ 发布曲谱</a>
     </div>
   </div>

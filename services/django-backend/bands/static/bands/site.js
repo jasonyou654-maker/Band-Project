@@ -21,7 +21,9 @@ Vue.createApp({
   data() {
     return {
       ...bootstrap,
-      saved: Boolean(bootstrap.user) && navigation.get("saved") === "1",
+      saved: bootstrap.account_page ? navigation.get("tab") !== "uploads" :
+        Boolean(bootstrap.user) && navigation.get("saved") === "1",
+      mine: bootstrap.account_page && navigation.get("tab") === "uploads",
       scores: [], failedPreviews: new Set(), total: 0, page: 1, pages: 1, query: "", instrument: "",
       sort: "newest", loading: true, listError: "", notice: "",
       requestId: 0, searchTimer: null, mode: "login",
@@ -47,6 +49,7 @@ Vue.createApp({
         q: this.query, instrument: this.instrument, sort: this.sort, page,
       });
       if (this.saved) params.set("saved", "1");
+      if (this.mine) params.set("mine", "1");
       return root.dataset.scores + "?" + params;
     },
     async loadScores(page = 1) {
@@ -96,6 +99,10 @@ Vue.createApp({
       try {
         const result = await request(registering ? root.dataset.register : root.dataset.login, form);
         this.user = result.user;
+        if (navigation.get("login") === "1" && navigation.get("account") === "1") {
+          window.location.assign("/account/");
+          return;
+        }
         const score = navigation.get("score");
         if (navigation.get("login") === "1" && /^[1-9][0-9]*$/.test(score || "")) {
           window.location.assign("/scores/" + score + "/");
@@ -112,7 +119,7 @@ Vue.createApp({
     async signOut() {
       try {
         this.user = (await request(root.dataset.logout, new FormData())).user;
-        if (this.saved) { window.location.assign("/#scores"); return; }
+        if (this.account_page || this.saved) { window.location.assign("/#scores"); return; }
         this.notice = "已退出登录。";
       } catch (error) {
         this.notice = error.message;

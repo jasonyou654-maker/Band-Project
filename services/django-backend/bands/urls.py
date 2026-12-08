@@ -7,6 +7,7 @@ app_name = "bands"
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("account/", views.account, name="account"),
     path("api/scores/", views.scores, name="scores"),
     path("scores/<int:score_id>/", detail_views.detail, name="detail"),
     path("scores/<int:score_id>/preview/", detail_views.preview, name="preview"),

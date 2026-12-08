@@ -47,3 +47,9 @@ class ScoreReaction(models.Model):
         constraints = [
             models.UniqueConstraint(fields=("score", "user", "kind"), name="bands_unique_score_reaction")
         ]
+
+
+
+class AccountEmail(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    address = models.EmailField(unique=True)
