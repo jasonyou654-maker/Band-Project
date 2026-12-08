@@ -1,5 +1,6 @@
 const root = document.getElementById("app");
 const bootstrap = JSON.parse(document.getElementById("studio-data").textContent);
+const navigation = new URLSearchParams(window.location.search);
 
 async function request(url, body) {
   const cookie = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
@@ -20,6 +21,7 @@ Vue.createApp({
   data() {
     return {
       ...bootstrap,
+      saved: Boolean(bootstrap.user) && navigation.get("saved") === "1",
       scores: [], total: 0, page: 1, pages: 1, query: "", instrument: "",
       sort: "newest", loading: true, listError: "", notice: "",
       requestId: 0, searchTimer: null, mode: "login",
@@ -28,6 +30,8 @@ Vue.createApp({
   },
   mounted() {
     this.loadScores();
+    if (navigation.get("publish") === "1") this.openPublish();
+    else if (navigation.get("login") === "1" && !this.user) this.openAuth();
   },
   watch: {
     query() {
@@ -42,6 +46,7 @@ Vue.createApp({
       const params = new URLSearchParams({
         q: this.query, instrument: this.instrument, sort: this.sort, page,
       });
+      if (this.saved) params.set("saved", "1");
       return root.dataset.scores + "?" + params;
     },
     async loadScores(page = 1) {
@@ -91,6 +96,11 @@ Vue.createApp({
       try {
         const result = await request(registering ? root.dataset.register : root.dataset.login, form);
         this.user = result.user;
+        const score = navigation.get("score");
+        if (navigation.get("login") === "1" && /^[1-9][0-9]*$/.test(score || "")) {
+          window.location.assign("/scores/" + score + "/");
+          return;
+        }
         if (this.publishAfterLogin && this.$refs.dialog.open) this.showDialog("publish");
         else this.$refs.dialog.close();
       } catch (error) {
@@ -102,6 +112,7 @@ Vue.createApp({
     async signOut() {
       try {
         this.user = (await request(root.dataset.logout, new FormData())).user;
+        if (this.saved) { window.location.assign("/#scores"); return; }
         this.notice = "已退出登录。";
       } catch (error) {
         this.notice = error.message;
@@ -122,6 +133,7 @@ Vue.createApp({
         this.query = "";
         this.instrument = "";
         this.sort = "newest";
+        if (this.saved) { window.location.assign(score.detail_url); return; }
         this.notice = "已发布《" + score.title + "》。";
         await this.$nextTick();
         await this.loadScores();

@@ -1,0 +1,75 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ score.title }} · Studio17</title>
+  <link rel="stylesheet" href="{% static 'bands/site.css' %}">
+  <link rel="stylesheet" href="{% static 'bands/detail.css' %}">
+  {% if preview_kind == "notation" %}
+    {% if osmd_local %}
+      <script defer src="{% static osmd_local %}"></script>
+    {% else %}
+      <script defer src="https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@2.1.2/build/opensheetmusicdisplay.min.js" integrity="sha384-12lItsNRZQLTAONzjzkiAB2oOKC7L9JPNqWBHro/ug0hLJZTmGxbr0V2JRt8KwC2" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    {% endif %}
+  {% endif %}
+  <script defer src="{% static 'bands/detail.js' %}"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="shell top-inner">
+    <a class="brand" href="/" aria-label="Studio17 首页"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Studio<span>17</span></a>
+    <nav aria-label="主导航"><a href="/#scores">曲谱库</a></nav>
+    <div class="account">
+      {% if request.user.is_authenticated %}<a class="quiet" href="/?saved=1#scores">我的收藏</a>{% endif %}
+      <a class="button primary" href="/?publish=1">＋ 发布曲谱</a>
+    </div>
+  </div>
+</header>
+<main class="shell score-detail">
+  <a class="detail-back" href="/#scores">返回社区曲谱库</a>
+  <div class="detail-heading">
+    <div>
+      <div class="tags"><span>{{ score.get_instrument_display }}</span><span>{{ score.get_difficulty_display }}</span><span>{{ format }}</span></div>
+      <h1>{{ score.title }}</h1>
+      {% if score.artist %}<p>{{ score.artist }}</p>{% endif %}
+    </div>
+    <div class="detail-actions">
+      {% if request.user.is_authenticated %}
+        <div id="score-reactions">
+          {% csrf_token %}
+          <button class="button secondary" type="button" data-kind="favorite" data-url="{% url 'bands:react' score.pk 'favorite' %}" aria-pressed="{{ reactions.favorite|yesno:'true,false' }}"><span>收藏</span></button>
+          <button class="button secondary" type="button" data-kind="like" data-url="{% url 'bands:react' score.pk 'like' %}" aria-pressed="{{ reactions.like|yesno:'true,false' }}"><span>点赞</span> <span data-like-count>{{ reactions.likes }}</span></button>
+        </div>
+      {% else %}
+        <a class="button secondary" href="/?login=1&amp;score={{ score.pk }}">登录后收藏或点赞 · {{ reactions.likes }} 赞</a>
+      {% endif %}
+      <a class="button primary" href="{% url 'bands:download_score' score.pk %}" download>下载原谱</a>
+    </div>
+  </div>
+  <p id="reaction-notice" role="status"></p>
+  <div class="detail-layout">
+    <section class="detail-panel" aria-labelledby="preview-title">
+      <h2 id="preview-title">曲谱预览</h2>
+      {% if preview_kind == "pdf" %}
+        <iframe class="score-pdf" title="{{ score.title }} PDF 曲谱" src="{% url 'bands:preview' score.pk %}"></iframe>
+        <p class="preview-status">浏览器无法显示时，可下载原谱。</p>
+      {% elif preview_kind == "image" %}
+        <img class="score-image" alt="{{ score.title }} 曲谱" src="{% url 'bands:preview' score.pk %}">
+      {% elif preview_kind == "notation" %}
+        <p id="preview-status" class="preview-status" role="status">正在加载五线谱…</p>
+        <div id="notation" data-source="{% url 'bands:preview' score.pk %}" data-format="{{ format }}" aria-label="{{ score.title }} 的五线谱"></div>
+      {% else %}
+        <p class="preview-status">MIDI 可下载后在编曲或制谱软件中打开。</p>
+      {% endif %}
+    </section>
+    <aside class="detail-panel score-info" aria-labelledby="about-score">
+      <h2 id="about-score">曲谱简介</h2>
+      <p class="score-description">{{ score.description|default:"发布者暂未填写简介。" }}</p>
+      <dl><dt>发布者</dt><dd>{{ author }}</dd><dt>乐器</dt><dd>{{ score.get_instrument_display }}</dd><dt>难度</dt><dd>{{ score.get_difficulty_display }}</dd><dt>下载</dt><dd>{{ score.downloads }} 次</dd></dl>
+    </aside>
+  </div>
+</main>
+</body>
+</html>

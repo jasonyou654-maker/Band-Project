@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>曲谱库 · Studio17</title>
   <link rel="stylesheet" href="{% static 'bands/site.css' %}">
+  <link rel="stylesheet" href="{% static 'bands/detail.css' %}">
   <script defer src="{% static 'bands/vendor/vue-3.5.30.global.prod.js' %}"></script>
   <script defer src="{% static 'bands/site.js' %}"></script>
 </head>
@@ -17,7 +18,7 @@
         <a class="brand" href="/" aria-label="Studio17 首页"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Studio<span>17</span></a>
         <nav aria-label="主导航"><a href="#scores" aria-current="page">曲谱库</a></nav>
         <div class="account">
-          <template v-if="user"><span class="username" v-text="user.name"></span><button class="quiet" type="button" @click="signOut">退出</button></template>
+          <template v-if="user"><a class="quiet saved-link" :href="saved ? '/#scores' : '/?saved=1#scores'" v-text="saved ? '全部曲谱' : '我的收藏'"></a><span class="username" v-text="user.name"></span><button class="quiet" type="button" @click="signOut">退出</button></template>
           <button v-else class="quiet" type="button" @click="openAuth()">登录</button>
           <button class="button primary" type="button" @click="openPublish">＋ 发布曲谱</button>
         </div>
@@ -35,7 +36,7 @@
       </section>
       <section class="library" id="scores" aria-labelledby="library-title">
         <div class="library-heading">
-          <div><h2 id="library-title">社区曲谱库</h2><p v-if="!loading && !listError" class="count" v-text="total + ' 份曲谱'"></p></div>
+          <div><h2 id="library-title" v-text="saved ? '我的收藏' : '社区曲谱库'"></h2><p v-if="!loading && !listError" class="count" v-text="total + ' 份曲谱'"></p></div>
           <label class="search"><span aria-hidden="true">⌕</span><input type="search" v-model.trim="query" placeholder="搜索曲名、作者或关键词" aria-label="搜索曲谱" maxlength="120"></label>
         </div>
         <div class="filters">
@@ -48,7 +49,7 @@
         <p v-if="notice" class="notice" role="status" v-text="notice"></p>
         <p v-if="loading" class="empty" role="status">正在读取曲谱…</p>
         <div v-else-if="listError" class="empty" role="alert"><p v-text="listError"></p><button class="button secondary" type="button" @click="loadScores()">重试</button></div>
-        <div v-else-if="!scores.length" class="empty"><h3>没有匹配的曲谱</h3><p>换个搜索词或乐器试试，也可以发布一份新曲谱。</p></div>
+        <div v-else-if="!scores.length" class="empty"><h3 v-text="saved ? '没有匹配的收藏' : '没有匹配的曲谱'"></h3><p v-text="saved ? '在曲谱详情页点收藏，即可在这里找到。' : '换个搜索词或乐器试试，也可以发布一份新曲谱。'"></p></div>
         <div v-else class="score-grid">
           <article v-for="score in scores" :key="score.id" class="score-card">
             <div class="score-art" :class="'art-' + score.instrument">
@@ -57,11 +58,12 @@
             </div>
             <div class="score-body">
               <div class="tags"><span v-text="score.instrument_label"></span><span v-text="score.difficulty_label"></span><span v-if="score.is_example">原创练习</span></div>
-              <h3 v-text="score.title"></h3>
+              <h3><a class="score-title-link" :href="score.detail_url" v-text="score.title"></a></h3>
               <p v-if="score.artist" class="artist" v-text="score.artist"></p>
               <p v-if="score.description" class="description" v-text="score.description"></p>
               <div class="score-footer">
                 <div class="credit"><span v-text="score.author"></span><span v-text="score.downloads + ' 次下载'"></span></div>
+                <a class="quiet" :href="score.detail_url">预览</a>
                 <a class="button secondary" :href="score.download_url" download @click="refreshDownloads(score)" :aria-label="'下载《' + score.title + '》'">下载曲谱</a>
               </div>
             </div>

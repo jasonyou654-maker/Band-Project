@@ -32,3 +32,18 @@ class Score(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class ScoreReaction(models.Model):
+    class Kind(models.TextChoices):
+        FAVORITE = "favorite", "收藏"
+        LIKE = "like", "点赞"
+
+    score = models.ForeignKey("bands.Score", on_delete=models.CASCADE, related_name="reactions")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=8, choices=Kind.choices)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("score", "user", "kind"), name="bands_unique_score_reaction")
+        ]

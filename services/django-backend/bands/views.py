@@ -14,7 +14,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .forms import SCORE_TYPES, ScoreForm
-from .models import Score
+from .models import Score, ScoreReaction
 
 
 def identity(user):
@@ -41,6 +41,7 @@ def score_data(score):
         "is_example": score.is_example,
         "format": Path(score.filename).suffix[1:].upper(),
         "downloads": score.downloads,
+        "detail_url": reverse("bands:detail", args=[score.pk]),
         "download_url": reverse("bands:download_score", args=[score.pk]),
     }
 
@@ -77,6 +78,10 @@ def scores(request):
         return JsonResponse({"score": score_data(score)}, status=201)
 
     queryset = Score.objects.defer("content").select_related("uploader")
+    if request.GET.get("saved") == "1":
+        if not request.user.is_authenticated:
+            return JsonResponse({"error": "请先登录查看收藏。"}, status=401)
+        queryset = queryset.filter(reactions__user=request.user, reactions__kind=ScoreReaction.Kind.FAVORITE)
     query = request.GET.get("q", "").strip()[:120]
     instrument = request.GET.get("instrument", "")
     if query:

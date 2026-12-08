@@ -1,0 +1,89 @@
+from io import BytesIO
+from pathlib import Path
+from zipfile import BadZipFile, ZipFile
+
+from django.contrib.staticfiles import finders
+from django.http import FileResponse, Http404, JsonResponse
+from django.shortcuts import get_object_or_404, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_GET, require_POST
+
+from .models import Score, ScoreReaction
+
+
+PREVIEW_TYPES = {
+    ".pdf": ("pdf", "application/pdf"),
+    ".png": ("image", "image/png"),
+    ".jpg": ("image", "image/jpeg"),
+    ".jpeg": ("image", "image/jpeg"),
+    ".musicxml": ("notation", "application/vnd.recordare.musicxml+xml"),
+    ".xml": ("notation", "application/vnd.recordare.musicxml+xml"),
+    ".mxl": ("notation", "application/vnd.recordare.musicxml"),
+}
+
+
+def reaction_state(score, user):
+    selected = set(score.reactions.filter(user=user).values_list("kind", flat=True)) if user.is_authenticated else set()
+    return {
+        "favorite": ScoreReaction.Kind.FAVORITE in selected,
+        "like": ScoreReaction.Kind.LIKE in selected,
+        "likes": score.reactions.filter(kind=ScoreReaction.Kind.LIKE).count(),
+    }
+
+
+@require_GET
+@never_cache
+@ensure_csrf_cookie
+def detail(request, score_id):
+    score = get_object_or_404(Score.objects.defer("content").select_related("uploader"), pk=score_id)
+    extension = Path(score.filename).suffix.lower()
+    vendor = "bands/vendor/opensheetmusicdisplay-2.1.2.min.js"
+    return render(request, "bands/detail.html", {
+        "score": score,
+        "format": extension[1:].upper(),
+        "preview_kind": PREVIEW_TYPES.get(extension, ("", ""))[0],
+        "reactions": reaction_state(score, request.user),
+        "author": (score.uploader.first_name or score.uploader.username) if score.uploader else (
+            "Studio17" if score.is_example else "社区成员"
+        ),
+        "osmd_local": vendor if finders.find(vendor) else None,
+    })
+
+
+@require_GET
+def preview(request, score_id):
+    score = get_object_or_404(Score, pk=score_id)
+    extension = Path(score.filename).suffix.lower()
+    if extension not in PREVIEW_TYPES:
+        raise Http404
+    if extension == ".mxl":
+        try:
+            with ZipFile(BytesIO(score.content)) as archive:
+                if sum(entry.file_size for entry in archive.infolist()) > 20 * 1024 * 1024:
+                    raise Http404
+        except BadZipFile as error:
+            raise Http404 from error
+    response = FileResponse(BytesIO(score.content), filename=score.filename, content_type=PREVIEW_TYPES[extension][1])
+    response["Content-Disposition"] = response.get("Content-Disposition", "inline")
+    response["X-Content-Type-Options"] = "nosniff"
+    response["X-Frame-Options"] = "SAMEORIGIN"
+    return response
+
+
+@require_POST
+@never_cache
+def reaction(request, score_id, kind):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "请先登录。"}, status=401)
+    if kind not in ScoreReaction.Kind.values:
+        raise Http404
+    score = get_object_or_404(Score.objects.only("pk"), pk=score_id)
+    selected = request.POST.get("selected")
+    if selected not in {"0", "1"}:
+        return JsonResponse({"error": "操作无效。"}, status=400)
+    if selected == "1":
+        score.reactions.get_or_create(user=request.user, kind=kind)
+    else:
+        score.reactions.filter(user=request.user, kind=kind).delete()
+    return JsonResponse(reaction_state(score, request.user))
