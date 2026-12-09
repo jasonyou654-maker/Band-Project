@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import detail_views, views
+from . import detail_views, space_views, views
 
 
 app_name = "bands"
@@ -8,6 +8,13 @@ app_name = "bands"
 urlpatterns = [
     path("", views.index, name="index"),
     path("account/", views.account, name="account"),
+    path("bands/", space_views.spaces, name="spaces"),
+    path("bands/create/", space_views.create, name="space_create"),
+    path("bands/join/", space_views.join, name="space_join"),
+    path("bands/<int:space_id>/", space_views.detail, name="space"),
+    path("bands/<int:space_id>/invite/", space_views.invite, name="space_invite"),
+    path("bands/<int:space_id>/scores/<int:score_id>/add/", space_views.add_score, name="space_add_score"),
+    path("bands/<int:space_id>/scores/<int:score_id>/remove/", space_views.remove_score, name="space_remove_score"),
     path("api/scores/", views.scores, name="scores"),
     path("scores/<int:score_id>/", detail_views.detail, name="detail"),
     path("scores/<int:score_id>/preview/", detail_views.preview, name="preview"),

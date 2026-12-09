@@ -1,0 +1,22 @@
+.space-main { padding-block: 36px 52px; }
+.space-main h1 { margin: 0 0 14px; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.2; }
+.space-main h2 { margin-bottom: 12px; font-size: 1.2rem; }
+.space-heading { margin-block: 12px 24px; }
+.space-heading p, .space-row p, .space-meta { color: var(--muted); }
+.space-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.space-sidebar, .space-list, .space-form { display: grid; gap: 12px; }
+.space-form > div { display: grid; gap: 4px; }
+.space-panel, .space-row { min-width: 0; border: 1px solid var(--edge); border-radius: 12px; padding: 16px; background: var(--panel); overflow-wrap: anywhere; }
+.space-panel { background: var(--surface); }
+.space-section-head, .space-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.space-section-head { margin-bottom: 12px; flex-wrap: wrap; }
+.space-section-head h2, .space-row p { margin: 0; }
+.space-list, .space-members { list-style: none; padding: 0; margin: 0; }
+.space-members li + li { margin-top: 8px; }
+.space-link { flex: 1; }
+.space-link:hover { color: var(--accent); text-decoration: underline; }
+.space-form input, .space-form textarea { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--control-edge); border-radius: 8px; background: var(--panel); }
+.space-form .button { justify-self: start; }
+.space-form .errorlist { margin: 0; padding-left: 20px; color: #873f50; }
+.space-panel label.space-form { margin-bottom: 12px; }
+@media (max-width: 720px) { .space-layout { grid-template-columns: minmax(0, 1fr); } }

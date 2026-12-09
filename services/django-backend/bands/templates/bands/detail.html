@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ score.title }} · Studio17</title>
-  <link rel="stylesheet" href="{% static 'bands/site.css' %}?v=7">
+  <link rel="stylesheet" href="{% static 'bands/site.css' %}?v=8">
   <link rel="stylesheet" href="{% static 'bands/detail.css' %}?v=5">
   {% if preview_kind == "notation" %}
     {% if osmd_local %}
@@ -23,7 +23,7 @@
 <header class="topbar">
   <div class="shell top-inner">
     <a class="brand" href="/" aria-label="Studio17 首页"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Studio<span>17</span></a>
-    <nav aria-label="主导航"><a href="/#scores">曲谱库</a></nav>
+    <nav aria-label="主导航"><a href="/#scores">曲谱库</a><a href="{% url 'bands:spaces' %}">乐队空间</a></nav>
     <div class="account">
       {% if request.user.is_authenticated %}<a class="quiet" href="{% url 'bands:account' %}">我的收藏</a>{% endif %}
       <a class="button primary" href="/?publish=1">＋ 发布曲谱</a>
@@ -71,6 +71,16 @@
     <aside class="detail-panel score-info" aria-labelledby="about-score">
       <h2 id="about-score">曲谱简介</h2>
       <p class="score-description">{{ score.description|default:"发布者暂未填写简介。" }}</p>
+      {% if spaces %}
+        <details class="space-score-add">
+          <summary>加入乐队</summary>
+          {% for band in spaces %}
+            <form method="post" action="{% url 'bands:space_add_score' band.pk score.pk %}">
+              {% csrf_token %}<button class="button secondary" type="submit">{{ band.name }}</button>
+            </form>
+          {% endfor %}
+        </details>
+      {% endif %}
       <dl><dt>发布者</dt><dd>{{ author }}</dd><dt>乐器</dt><dd>{{ score.get_instrument_display }}</dd><dt>难度</dt><dd>{{ score.get_difficulty_display }}</dd><dt>下载</dt><dd>{{ score.downloads }} 次</dd></dl>
     </aside>
   </div>

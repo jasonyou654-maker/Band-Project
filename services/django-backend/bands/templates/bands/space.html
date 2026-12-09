@@ -1,0 +1,53 @@
+{% extends "bands/space_base.html" %}
+{% block title %}{{ space.name }}{% endblock %}
+{% block content %}
+<a class="space-meta" href="{% url 'bands:spaces' %}">返回我的乐队</a>
+<header class="space-heading">
+  <h1>{{ space.name }}</h1>
+  {% if space.description %}<p>{{ space.description }}</p>{% endif %}
+</header>
+<div class="space-layout">
+  <section aria-labelledby="shared-scores">
+    <div class="space-section-head">
+      <h2 id="shared-scores">共享曲谱</h2>
+      <a class="button secondary" href="/#scores">去曲谱库选谱</a>
+    </div>
+    {% if links %}
+      <ul class="space-list">
+        {% for link in links %}
+          <li class="space-row">
+            <a class="space-link" href="{% url 'bands:detail' link.score_id %}"><strong>{{ link.score.title }}</strong><p>{{ link.score.get_instrument_display }} · {{ link.score.get_difficulty_display }}</p></a>
+            {% if space.owner_id == request.user.pk or link.added_by_id == request.user.pk %}
+              <form method="post" action="{% url 'bands:space_remove_score' space.pk link.score_id %}">
+                {% csrf_token %}<button class="quiet" type="submit" aria-label="从清单移除 {{ link.score.title }}">移除</button>
+              </form>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">在曲谱详情页选择「加入乐队」，队友就能在这里看到这份谱。</p>
+    {% endif %}
+  </section>
+  <div class="space-sidebar">
+    <section class="space-panel">
+      <h2>成员</h2>
+      <ul class="space-members">
+        {% for member in members %}
+          <li>{{ member.first_name|default:member.username }}{% if member.pk == space.owner_id %} <span class="space-meta">创建者</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% if space.owner_id == request.user.pk %}
+      <section class="space-panel">
+        <h2>邀请队友</h2>
+        <p class="space-meta">邀请码 24 小时有效，只能使用一次。生成新码会使旧码失效。</p>
+        {% if code %}<label class="space-form">邀请码<input readonly value="{{ code }}"></label>{% endif %}
+        <form method="post" action="{% url 'bands:space_invite' space.pk %}">
+          {% csrf_token %}<button class="button secondary" type="submit">生成邀请码</button>
+        </form>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

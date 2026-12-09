@@ -103,6 +103,10 @@ Vue.createApp({
           window.location.assign("/account/");
           return;
         }
+        if (navigation.get("login") === "1" && navigation.get("band") === "1") {
+          window.location.assign("/bands/");
+          return;
+        }
         const score = navigation.get("score");
         if (navigation.get("login") === "1" && /^[1-9][0-9]*$/.test(score || "")) {
           window.location.assign("/scores/" + score + "/");

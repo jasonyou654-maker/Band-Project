@@ -5,11 +5,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if account_page %}个人账户{% else %}曲谱库{% endif %} · Studio17</title>
-  <link rel="stylesheet" href="{% static 'bands/site.css' %}?v=7">
+  <link rel="stylesheet" href="{% static 'bands/site.css' %}?v=8">
   <link rel="stylesheet" href="{% static 'bands/detail.css' %}?v=5">
   <script defer src="{% static 'bands/vendor/vue-3.5.30.global.prod.js' %}"></script>
   <script defer src="{% static 'bands/notation.js' %}"></script>
-  <script defer src="{% static 'bands/site.js' %}"></script>
+  <script defer src="{% static 'bands/site.js' %}?v=8"></script>
 </head>
 <body>
   {{ bootstrap|json_script:"studio-data" }}
@@ -17,7 +17,7 @@
     <header class="topbar">
       <div class="shell top-inner">
         <a class="brand" href="/" aria-label="Studio17 首页"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Studio<span>17</span></a>
-        <nav aria-label="主导航"><a href="/#scores"{% if not account_page %} aria-current="page"{% endif %}>曲谱库</a></nav>
+        <nav aria-label="主导航"><a href="/#scores"{% if not account_page %} aria-current="page"{% endif %}>曲谱库</a><a href="{% url 'bands:spaces' %}">乐队空间</a></nav>
         <div class="account">
           <template v-if="user">
             <a class="quiet saved-link" href="{% url 'bands:account' %}"{% if account_page %} aria-current="page"{% endif %}>个人账户</a>

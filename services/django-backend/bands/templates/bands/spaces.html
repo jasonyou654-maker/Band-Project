@@ -1,0 +1,37 @@
+{% extends "bands/space_base.html" %}
+{% block content %}
+<h1>乐队空间</h1>
+<div class="space-layout">
+  <section aria-labelledby="my-bands">
+    <h2 id="my-bands">我的乐队</h2>
+    {% if spaces %}
+      <ul class="space-list">
+        {% for item in spaces %}
+          <li><a class="space-row space-link" href="{% url 'bands:space' item.pk %}">
+            <div><strong>{{ item.name }}</strong>{% if item.description %}<p>{{ item.description }}</p>{% endif %}</div>
+            <span class="space-meta">{% if item.owner_id == request.user.pk %}创建者{% else %}成员{% endif %}</span>
+          </a></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">创建自己的乐队空间，或用队友给你的邀请码加入。</p>
+    {% endif %}
+  </section>
+  <div class="space-sidebar">
+    <section class="space-panel">
+      <h2>创建乐队</h2>
+      <form class="space-form" method="post" action="{% url 'bands:space_create' %}">
+        {% csrf_token %}{{ create_form.as_div }}
+        <button class="button primary" type="submit">创建空间</button>
+      </form>
+    </section>
+    <section class="space-panel">
+      <h2>加入乐队</h2>
+      <form class="space-form" method="post" action="{% url 'bands:space_join' %}">
+        {% csrf_token %}{{ join_form.as_div }}
+        <button class="button secondary" type="submit">加入空间</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

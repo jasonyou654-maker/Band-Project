@@ -53,3 +53,26 @@ class ScoreReaction(models.Model):
 class AccountEmail(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     address = models.EmailField(unique=True)
+
+
+class BandSpace(models.Model):
+    name = models.CharField(max_length=80)
+    description = models.CharField(max_length=240, blank=True)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    members = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name="band_spaces")
+    invite_digest = models.CharField(max_length=64, null=True, unique=True)
+    invite_expires = models.DateTimeField(null=True)
+
+    def __str__(self):
+        return self.name
+
+
+class BandScore(models.Model):
+    space = models.ForeignKey(BandSpace, on_delete=models.CASCADE, related_name="score_links")
+    score = models.ForeignKey(Score, on_delete=models.CASCADE)
+    added_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("space", "score"), name="bands_unique_space_score")
+        ]
