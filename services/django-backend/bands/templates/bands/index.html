@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if account_page %}个人账户{% else %}曲谱库{% endif %} · Studio17</title>
-  <link rel="stylesheet" href="{% static 'bands/site.css' %}?v=6">
+  <link rel="stylesheet" href="{% static 'bands/site.css' %}?v=7">
   <link rel="stylesheet" href="{% static 'bands/detail.css' %}?v=5">
   <script defer src="{% static 'bands/vendor/vue-3.5.30.global.prod.js' %}"></script>
   <script defer src="{% static 'bands/notation.js' %}"></script>
@@ -38,16 +38,6 @@
           <a class="button secondary" href="{% url 'bands:account' %}" :aria-current="saved ? 'page' : null">我的收藏</a>
           <a class="button secondary" href="{% url 'bands:account' %}?tab=uploads" :aria-current="mine ? 'page' : null">我的发布</a>
         </nav>
-      </section>
-      {% else %}
-      <section class="hero" aria-labelledby="hero-title">
-        <img class="hero-image" src="{% static 'bands/rehearsal.jpg' %}" alt="" fetchpriority="high">
-        <div class="hero-copy">
-          <p class="kicker">STUDIO17 / 曲谱共享</p>
-          <h1 id="hero-title">排练，从一张<span>谱</span>开始。</h1>
-          <p class="hero-description">找到下一首要排的歌。也把你手上的曲谱分享给其他学生乐队。</p>
-          <a class="button primary" href="#scores">浏览曲谱</a>
-        </div>
       </section>
       {% endif %}
       <section class="library" id="scores" aria-labelledby="library-title">
