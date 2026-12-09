@@ -1,0 +1,73 @@
+{% extends "bands/space_base.html" %}
+{% load static %}
+{% block title %}{{ item.title }} · 阅谱{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'bands/reader.css' %}">
+{% if kind == "notation" %}<script defer src="{% static 'bands/notation.js' %}"></script>{% endif %}
+<script defer src="{% static 'bands/reader.js' %}"></script>
+<a class="space-meta" href="{% url 'bands:space' space.pk %}">返回 {{ space.name }} 的工作区</a>
+<header class="space-heading reader-heading">
+  <div><h1>{{ item.title }}</h1><p>第 {{ item.revision }} 版</p></div>
+  <div class="reader-actions">
+    <a class="button secondary" href="{% url 'bands:space_chart' space.pk item.pk %}">编辑谱稿</a>
+    {% if item.filename %}<a class="button secondary" href="{% url 'bands:space_chart_download' space.pk item.pk %}">下载附谱</a>{% endif %}
+  </div>
+</header>
+<div class="reader-layout">
+  <section class="reader-preview" aria-label="谱面预览">
+    {% if total > 1 %}
+      <nav class="reader-pages" aria-label="谱面翻页">
+        {% if previous %}<a class="button secondary" href="{{ previous }}">上一页</a>{% endif %}
+        <span>第 {{ page }} / {{ total }} 页</span>
+        {% if following %}<a class="button secondary" href="{{ following }}">下一页</a>{% endif %}
+      </nav>
+    {% endif %}
+    {% if kind == "pdf" or kind == "image" %}
+      <div class="reader-paper">
+        {% if kind == "pdf" %}
+          <img src="{% url 'bands:space_pdf_page' space.pk item.pk item.revision page %}" alt="{{ item.title }} 第 {{ page }} 页">
+        {% else %}
+          <img src="{% url 'bands:space_chart_preview' space.pk item.pk %}?revision={{ item.revision }}" alt="{{ item.title }} 谱面">
+        {% endif %}
+        {% for note in notes %}
+          {% if note.x is not None %}
+            <a class="reader-pin" style="--x:{{ note.x }};--y:{{ note.y }}" href="#note-{{ note.pk }}" aria-label="批注 {{ forloop.counter }}">{{ forloop.counter }}</a>
+          {% endif %}
+        {% endfor %}
+        <span class="reader-pin reader-draft" hidden aria-hidden="true">+</span>
+      </div>
+      <button class="button secondary reader-place" type="button" aria-pressed="false" hidden>在谱面标注</button>
+    {% elif kind == "notation" %}
+      <div class="reader-notation" data-renderer="{% static 'bands/vendor/opensheetmusicdisplay-2.1.2.min.js' %}"
+           data-source="{% url 'bands:space_chart_preview' space.pk item.pk %}?revision={{ item.revision }}" data-format="{{ file_format }}"></div>
+      <p id="reader-notation-status" role="status">正在载入谱面…</p>
+    {% elif item.filename %}
+      <p class="empty">此附谱无法在线显示，可下载原文件。</p>
+    {% endif %}
+    {% if item.notation %}<pre class="reader-text">{{ item.notation }}</pre>{% endif %}
+  </section>
+  <aside class="space-panel" id="annotations" aria-labelledby="reader-notes-title">
+    <h2 id="reader-notes-title">批注</h2>
+    {% if older_count %}<p class="space-meta">本页显示当前版本的批注。旧版本保留了 {{ older_count }} 条批注。</p>{% endif %}
+    <ol class="reader-notes">
+      {% for note in notes %}
+        <li id="note-{{ note.pk }}">
+          <strong>{% if note.author %}{{ note.author.first_name|default:note.author.username }}{% else %}已注销成员{% endif %}</strong>
+          <span class="space-meta">{% if note.x is not None %}标记 {{ forloop.counter }}{% else %}整页{% endif %}</span>
+          <p>{{ note.body }}</p>
+          {% if note.author_id == request.user.pk %}
+            <form method="post" action="{% url 'bands:space_note_remove' space.pk item.pk note.pk %}">
+              {% csrf_token %}<button class="quiet" type="submit">删除批注</button>
+            </form>
+          {% endif %}
+        </li>
+      {% empty %}<li class="space-meta">本页还没有批注。</li>{% endfor %}
+    </ol>
+    <form class="space-form reader-note-form" method="post">
+      {% csrf_token %}{{ form.as_div }}
+      <p class="space-meta" id="reader-placement" role="status"></p>
+      <button class="button primary" type="submit">保存批注</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

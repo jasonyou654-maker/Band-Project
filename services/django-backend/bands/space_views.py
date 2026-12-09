@@ -3,6 +3,7 @@ import secrets
 from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
+from zipfile import BadZipFile, ZipFile
 
 from django import forms
 from django.contrib import messages
@@ -14,6 +15,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from .detail_views import PREVIEW_TYPES
 from .forms import ScoreFileField
 from .models import BandChart, BandInstrument, BandMessage, BandSpace
 
@@ -251,10 +253,21 @@ def chart_file(request, space_id, chart_id, *, attachment=False):
         return login_redirect()
     space = member_space(request, space_id)
     item = get_object_or_404(space.charts.exclude(filename=""), pk=chart_id)
-    content_type = CHART_PREVIEWS.get(Path(item.filename).suffix.lower())
+    revision = request.GET.get("revision")
+    if revision is not None and revision != str(item.revision):
+        raise Http404
+    extension = Path(item.filename).suffix.lower()
+    content_type = PREVIEW_TYPES.get(extension, ("", None))[1]
+    if not attachment and extension == ".mxl":
+        try:
+            with ZipFile(BytesIO(item.content)) as archive:
+                if sum(entry.file_size for entry in archive.infolist()) > 20 * 1024 * 1024:
+                    raise Http404
+        except BadZipFile as error:
+            raise Http404 from error
     if not attachment and not content_type:
         raise Http404
-    response = FileResponse(BytesIO(item.content), filename=item.filename, as_attachment=attachment,
+    response = FileResponse(BytesIO(item.content), filename=item.filename, as_attachment=attachment or extension in {".mxl", ".musicxml", ".xml"},
                             content_type=content_type or "application/octet-stream")
     response["X-Frame-Options"] = "SAMEORIGIN"
     response["X-Content-Type-Options"] = "nosniff"

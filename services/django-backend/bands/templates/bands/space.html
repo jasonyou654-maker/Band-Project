@@ -16,7 +16,7 @@
     </div>
     <ul class="space-list">
       {% for chart in charts %}
-        <li class="space-row"><a class="space-link" href="{% url 'bands:space_chart' space.pk chart.pk %}"><strong>{{ chart.title }}</strong><p>第 {{ chart.revision }} 版</p></a></li>
+        <li class="space-row"><a class="space-link" href="{% url 'bands:space_reader_start' space.pk chart.pk %}"><strong>{{ chart.title }}</strong><p>第 {{ chart.revision }} 版</p></a></li>
       {% empty %}
         <li class="empty">新建一份和弦谱、排练谱，或上传已有曲谱。</li>
       {% endfor %}

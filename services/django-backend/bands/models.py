@@ -104,3 +104,17 @@ class BandMessage(models.Model):
     author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
     body = models.CharField(max_length=1000)
     sent_at = models.DateTimeField(auto_now_add=True)
+
+
+class BandChartNote(models.Model):
+    chart = models.ForeignKey(BandChart, on_delete=models.CASCADE, related_name="notes")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    revision = models.PositiveIntegerField()
+    page = models.PositiveIntegerField()
+    x = models.PositiveSmallIntegerField(null=True)
+    y = models.PositiveSmallIntegerField(null=True)
+    body = models.CharField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=("chart", "revision", "page"), name="bands_chart_note_page")]

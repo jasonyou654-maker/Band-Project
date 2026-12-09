@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import detail_views, space_views, views
+from . import detail_views, reader_views, space_views, views
 
 
 app_name = "bands"
@@ -20,6 +20,10 @@ urlpatterns = [
     path("bands/<int:space_id>/chat/history/", space_views.chat_history, name="space_chat_history"),
     path("bands/<int:space_id>/charts/new/", space_views.chart, name="space_chart_new"),
     path("bands/<int:space_id>/charts/<int:chart_id>/", space_views.chart, name="space_chart"),
+    path("bands/<int:space_id>/charts/<int:chart_id>/read/", reader_views.reader, name="space_reader_start"),
+    path("bands/<int:space_id>/charts/<int:chart_id>/read/<int:page>/", reader_views.reader, name="space_reader"),
+    path("bands/<int:space_id>/charts/<int:chart_id>/pages/<int:revision>/<int:page>/", reader_views.pdf_page, name="space_pdf_page"),
+    path("bands/<int:space_id>/charts/<int:chart_id>/notes/<int:note_id>/remove/", reader_views.remove_note, name="space_note_remove"),
     path("bands/<int:space_id>/charts/<int:chart_id>/preview/", space_views.chart_file, name="space_chart_preview"),
     path("bands/<int:space_id>/charts/<int:chart_id>/download/", space_views.chart_file, {"attachment": True}, name="space_chart_download"),
     path("api/scores/", views.scores, name="scores"),
