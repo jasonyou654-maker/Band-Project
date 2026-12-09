@@ -6,7 +6,7 @@
 .detail-heading h1 { margin: 0; font-size: clamp(1.9rem, 6vw, 3.4rem); line-height: 1.2; overflow-wrap: anywhere; }
 .detail-heading > div:first-child { min-width: 0; }
 .detail-heading p, .preview-status { color: var(--muted); margin: 8px 0 0; }
-.reaction-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 9px; background: var(--panel); color: var(--accent); font-variant-numeric: tabular-nums; box-shadow: var(--button-shadow); }
+.reaction-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--control-edge); border-radius: 9px; background: var(--panel); color: var(--accent); font-variant-numeric: tabular-nums; box-shadow: var(--button-shadow); }
 .reaction-button:active:not(:disabled) { box-shadow: inset 0 1px 2px #25333e30; }
 .reaction-button:disabled { box-shadow: none; }
 .reaction-icon { font: 1.4rem/1 system-ui, sans-serif; }
