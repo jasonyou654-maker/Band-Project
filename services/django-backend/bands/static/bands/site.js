@@ -31,6 +31,7 @@ Vue.createApp({
     };
   },
   mounted() {
+    if (this.band_login) { this.openAuth(); return; }
     this.loadScores();
     if (navigation.get("publish") === "1") this.openPublish();
     else if (navigation.get("login") === "1" && !this.user) this.openAuth();
@@ -103,8 +104,8 @@ Vue.createApp({
           window.location.assign("/account/");
           return;
         }
-        if (navigation.get("login") === "1" && navigation.get("band") === "1") {
-          window.location.assign("/bands/");
+        if (this.band_login) {
+          window.location.assign(root.dataset.bands);
           return;
         }
         const score = navigation.get("score");
@@ -123,7 +124,7 @@ Vue.createApp({
     async signOut() {
       try {
         this.user = (await request(root.dataset.logout, new FormData())).user;
-        if (this.account_page || this.saved) { window.location.assign("/#scores"); return; }
+        if (this.account_page || this.saved) { window.location.assign(root.dataset.library + "#scores"); return; }
         this.notice = "已退出登录。";
       } catch (error) {
         this.notice = error.message;

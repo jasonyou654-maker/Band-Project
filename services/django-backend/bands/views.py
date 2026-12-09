@@ -56,6 +56,24 @@ def score_data(score):
 
 
 @require_GET
+def home(request):
+    if any(key in request.GET for key in ("login", "publish", "saved")):
+        if request.GET.get("band") == "1":
+            return redirect("bands:band_login")
+        return redirect(reverse("bands:index") + "?" + request.GET.urlencode())
+    return render(request, "bands/home.html")
+
+
+@require_GET
+@never_cache
+@ensure_csrf_cookie
+def band_login(request):
+    if request.user.is_authenticated:
+        return redirect("bands:spaces")
+    return render_library(request, band_login=True)
+
+
+@require_GET
 @never_cache
 @ensure_csrf_cookie
 def index(request):
@@ -71,10 +89,12 @@ def account(request):
     return render_library(request, account_page=True)
 
 
-def render_library(request, *, account_page=False):
+def render_library(request, *, account_page=False, band_login=False):
     return render(request, "bands/index.html", {
         "account_page": account_page,
+        "band_login": band_login,
         "bootstrap": {
+            "band_login": band_login,
             "account_page": account_page,
             "account_email": request.user.email if account_page else "",
             "user": identity(request.user),

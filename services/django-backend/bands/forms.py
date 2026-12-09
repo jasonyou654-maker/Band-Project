@@ -21,18 +21,11 @@ SCORE_TYPES = {
 }
 
 
-class ScoreForm(forms.ModelForm):
-    file = forms.FileField(max_length=255)
-    share_permission = forms.BooleanField(
-        error_messages={"required": "请确认你有权公开分享这份曲谱。"}
-    )
-
-    class Meta:
-        model = Score
-        fields = ("title", "artist", "instrument", "difficulty", "description")
-
-    def clean_file(self):
-        upload = self.cleaned_data["file"]
+class ScoreFileField(forms.FileField):
+    def clean(self, data, initial=None):
+        upload = super().clean(data, initial)
+        if not upload:
+            return upload
         extension = Path(upload.name).suffix.lower()
         if extension not in SCORE_TYPES:
             raise forms.ValidationError("请选择 PDF、MusicXML、MXL、MIDI、PNG 或 JPG。")
@@ -49,6 +42,15 @@ class ScoreForm(forms.ModelForm):
         return upload
 
 
+class ScoreForm(forms.ModelForm):
+    file = ScoreFileField(max_length=255)
+    share_permission = forms.BooleanField(
+        error_messages={"required": "请确认你有权公开分享这份曲谱。"}
+    )
+
+    class Meta:
+        model = Score
+        fields = ("title", "artist", "instrument", "difficulty", "description")
 
 class EmailRegistrationForm(UserCreationForm):
     email = forms.EmailField(max_length=254)

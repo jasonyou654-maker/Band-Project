@@ -1,0 +1,10 @@
+<ul class="space-members chat-log">
+  {% for entry in chat %}
+    <li><strong>{% if entry.author %}{{ entry.author.first_name|default:entry.author.username }}{% else %}已注销成员{% endif %}</strong>
+      <time class="space-meta" datetime="{{ entry.sent_at|date:'c' }}">{{ entry.sent_at|date:"m-d H:i" }}</time>
+      <p>{{ entry.body }}</p>
+    </li>
+  {% empty %}
+    <li class="space-meta">还没有消息。</li>
+  {% endfor %}
+</ul>

@@ -76,3 +76,31 @@ class BandScore(models.Model):
         constraints = [
             models.UniqueConstraint(fields=("space", "score"), name="bands_unique_space_score")
         ]
+
+
+class BandInstrument(models.Model):
+    space = models.ForeignKey(BandSpace, on_delete=models.CASCADE, related_name="instruments")
+    member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    name = models.CharField(max_length=40)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("space", "member"), name="bands_unique_member_instrument")
+        ]
+
+
+class BandChart(models.Model):
+    space = models.ForeignKey(BandSpace, on_delete=models.CASCADE, related_name="charts")
+    title = models.CharField(max_length=120)
+    notation = models.TextField(blank=True, max_length=16000)
+    filename = models.CharField(max_length=255, blank=True)
+    content = models.BinaryField(default=bytes)
+    revision = models.PositiveIntegerField(default=1)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class BandMessage(models.Model):
+    space = models.ForeignKey(BandSpace, on_delete=models.CASCADE, related_name="chat")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    body = models.CharField(max_length=1000)
+    sent_at = models.DateTimeField(auto_now_add=True)

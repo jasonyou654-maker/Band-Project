@@ -45,7 +45,6 @@ def detail(request, score_id):
     vendor = "bands/vendor/opensheetmusicdisplay-2.1.2.min.js"
     return render(request, "bands/detail.html", {
         "score": score,
-        "spaces": request.user.band_spaces.order_by("name", "pk") if request.user.is_authenticated else (),
         "format": extension[1:].upper(),
         "preview_kind": PREVIEW_TYPES.get(extension, ("", ""))[0],
         "reactions": reaction_state(score, request.user),

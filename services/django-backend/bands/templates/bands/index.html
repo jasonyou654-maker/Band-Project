@@ -4,20 +4,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if account_page %}个人账户{% else %}曲谱库{% endif %} · Studio17</title>
-  <link rel="stylesheet" href="{% static 'bands/site.css' %}?v=8">
+  <title>{% if band_login %}登录乐队空间{% elif account_page %}个人账户{% else %}曲谱库{% endif %} · Studio17</title>
+  <link rel="stylesheet" href="{% static 'bands/site.css' %}?v=9">
   <link rel="stylesheet" href="{% static 'bands/detail.css' %}?v=5">
   <script defer src="{% static 'bands/vendor/vue-3.5.30.global.prod.js' %}"></script>
   <script defer src="{% static 'bands/notation.js' %}"></script>
-  <script defer src="{% static 'bands/site.js' %}?v=8"></script>
+  <script defer src="{% static 'bands/site.js' %}?v=9"></script>
 </head>
 <body>
   {{ bootstrap|json_script:"studio-data" }}
-  <div id="app" v-cloak data-notation="{% static 'bands/vendor/opensheetmusicdisplay-2.1.2.min.js' %}" data-scores="{% url 'bands:scores' %}" data-login="{% url 'bands:sign_in' %}" data-register="{% url 'bands:sign_up' %}" data-logout="{% url 'bands:sign_out' %}">
+  <div id="app" v-cloak data-notation="{% static 'bands/vendor/opensheetmusicdisplay-2.1.2.min.js' %}" data-library="{% url 'bands:index' %}" data-bands="{% url 'bands:spaces' %}" data-scores="{% url 'bands:scores' %}" data-login="{% url 'bands:sign_in' %}" data-register="{% url 'bands:sign_up' %}" data-logout="{% url 'bands:sign_out' %}">
     <header class="topbar">
       <div class="shell top-inner">
-        <a class="brand" href="/" aria-label="Studio17 首页"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Studio<span>17</span></a>
-        <nav aria-label="主导航"><a href="/#scores"{% if not account_page %} aria-current="page"{% endif %}>曲谱库</a><a href="{% url 'bands:spaces' %}">乐队空间</a></nav>
+        <a class="brand" href="{% url 'bands:home' %}" aria-label="Studio17 首页"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Studio<span>17</span></a>
+        {% if not band_login %}
+        <nav aria-label="主导航"><a href="{% url 'bands:index' %}#scores"{% if not account_page %} aria-current="page"{% endif %}>曲谱库</a></nav>
         <div class="account">
           <template v-if="user">
             <a class="quiet saved-link" href="{% url 'bands:account' %}"{% if account_page %} aria-current="page"{% endif %}>个人账户</a>
@@ -26,9 +27,13 @@
           <button v-else class="quiet" type="button" @click="openAuth()">登录</button>
           <button class="button primary" type="button" @click="openPublish">＋ 发布曲谱</button>
         </div>
+        {% endif %}
       </div>
     </header>
     <main class="shell">
+      {% if band_login %}
+      <section class="library"><h1>登录乐队空间</h1><button class="button primary" type="button" @click="openAuth()">登录或注册</button></section>
+      {% else %}
       {% if account_page %}
       <section class="account-summary" aria-labelledby="account-title">
         <h1 id="account-title">个人账户</h1>
@@ -85,8 +90,9 @@
           <button class="button secondary" type="button" :disabled="page === pages" @click="loadScores(page + 1)">下一页</button>
         </div>
       </section>
+      {% endif %}
     </main>
-    <footer class="shell footer"><a href="/">Studio17</a><a href="{% url 'admin:index' %}">管理后台</a></footer>
+    <footer class="shell footer"><a href="{% url 'bands:home' %}">Studio17</a><a href="{% url 'admin:index' %}">管理后台</a></footer>
     <dialog ref="dialog" aria-labelledby="dialog-title" @close="closeDialog">
       <div class="dialog-head">
         <h2 id="dialog-title" v-text="mode === 'publish' ? '发布曲谱' : mode === 'register' ? '注册 Studio17' : '登录 Studio17'"></h2>

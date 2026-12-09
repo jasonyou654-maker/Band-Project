@@ -1,0 +1,10 @@
+{% extends "bands/space_base.html" %}
+{% block title %}首页{% endblock %}
+{% block navigation %}{% endblock %}
+{% block content %}
+<h1>Studio17</h1>
+<div class="home-entries">
+  <a class="space-row space-link" href="{% url 'bands:index' %}"><div><h2>曲谱库</h2><p>浏览、发布和收藏社区曲谱。</p></div></a>
+  <a class="space-row space-link" href="{% url 'bands:spaces' %}"><div><h2>乐队空间</h2><p>安排乐器分工、共编排练谱和队内交流。</p></div></a>
+</div>
+{% endblock %}

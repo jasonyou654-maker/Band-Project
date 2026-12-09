@@ -5,14 +5,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}乐队空间{% endblock %} · Studio17</title>
-  <link rel="stylesheet" href="{% static 'bands/site.css' %}?v=8">
-  <link rel="stylesheet" href="{% static 'bands/space.css' %}">
+  <link rel="stylesheet" href="{% static 'bands/site.css' %}?v=9">
+  <link rel="stylesheet" href="{% static 'bands/space.css' %}?v=2">
 </head>
 <body>
 <header class="topbar">
   <div class="shell top-inner">
     <a class="brand" href="/" aria-label="Studio17 首页"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Studio<span>17</span></a>
-    <nav aria-label="主导航"><a href="/#scores">曲谱库</a><a href="{% url 'bands:spaces' %}" aria-current="page">乐队空间</a></nav>
+    {% block navigation %}<nav aria-label="主导航"><a href="{% url 'bands:spaces' %}" aria-current="page">乐队空间</a></nav>{% endblock %}
   </div>
 </header>
 <main class="shell space-main">

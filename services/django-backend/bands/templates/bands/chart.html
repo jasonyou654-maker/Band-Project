@@ -1,0 +1,23 @@
+{% extends "bands/space_base.html" %}
+{% block title %}{{ item.title|default:"新建谱稿" }}{% endblock %}
+{% block content %}
+<a class="space-meta" href="{% url 'bands:space' space.pk %}">返回 {{ space.name }} 的工作区</a>
+<header class="space-heading"><h1>{{ item.title|default:"新建谱稿" }}</h1>{% if item.pk %}<p>第 {{ item.revision }} 版</p>{% endif %}</header>
+<div class="space-layout">
+  <section aria-label="编辑谱稿" class="space-panel">
+    <form class="space-form" method="post" enctype="multipart/form-data">
+      {% csrf_token %}{{ form.as_div }}
+      <button class="button primary" type="submit">保存谱稿</button>
+    </form>
+  </section>
+  {% if item.filename %}
+  <section class="space-panel">
+    <h2>附谱</h2>
+    {% if previewable %}
+      <iframe class="band-file-preview" src="{% url 'bands:space_chart_preview' space.pk item.pk %}" title="{{ item.title }} 附谱"></iframe>
+    {% endif %}
+    <a class="button secondary" href="{% url 'bands:space_chart_download' space.pk item.pk %}">下载附谱</a>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

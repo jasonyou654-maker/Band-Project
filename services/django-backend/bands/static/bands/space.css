@@ -20,3 +20,12 @@
 .space-form .errorlist { margin: 0; padding-left: 20px; color: #873f50; }
 .space-panel label.space-form { margin-bottom: 12px; }
 @media (max-width: 720px) { .space-layout { grid-template-columns: minmax(0, 1fr); } }
+.home-entries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.home-entries a { background: var(--surface); padding: 24px; }
+.home-entries h2 { margin: 0 0 6px; }
+.space-chat, .member-instrument { margin-top: 22px; }
+.chat-log { max-height: 320px; overflow: auto; margin-bottom: 14px; }
+.chat-log p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-log time { margin-inline-start: 8px; font-size: .8rem; }
+.band-file-preview { display: block; width: 100%; min-height: 360px; border: 1px solid var(--edge); margin-bottom: 12px; }
+@media (max-width: 720px) { .home-entries { grid-template-columns: 1fr; } }

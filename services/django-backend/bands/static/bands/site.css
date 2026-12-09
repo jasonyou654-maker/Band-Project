@@ -126,9 +126,6 @@ dialog .checkbox { display: flex; align-items: center; }
 
 .top-inner nav { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .top-inner nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
-.space-score-add { margin: 0 0 16px; }
-.space-score-add summary { color: var(--accent); cursor: pointer; }
-.space-score-add form { margin-top: 8px; }
 @media (max-width: 600px) {
   .top-inner { flex-wrap: wrap; padding-block: 10px; }
   .top-inner nav { display: flex; flex-basis: 100%; order: 1; }

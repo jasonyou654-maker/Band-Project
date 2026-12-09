@@ -1,6 +1,8 @@
 {% extends "bands/space_base.html" %}
 {% block title %}{{ space.name }}{% endblock %}
+{% load static %}
 {% block content %}
+<script defer src="{% static 'bands/space.js' %}"></script>
 <a class="space-meta" href="{% url 'bands:spaces' %}">返回我的乐队</a>
 <header class="space-heading">
   <h1>{{ space.name }}</h1>
@@ -9,34 +11,41 @@
 <div class="space-layout">
   <section aria-labelledby="shared-scores">
     <div class="space-section-head">
-      <h2 id="shared-scores">共享曲谱</h2>
-      <a class="button secondary" href="/#scores">去曲谱库选谱</a>
+      <h2 id="shared-scores">公共工作区</h2>
+      <a class="button primary" href="{% url 'bands:space_chart_new' space.pk %}">新建谱稿</a>
     </div>
-    {% if links %}
-      <ul class="space-list">
-        {% for link in links %}
-          <li class="space-row">
-            <a class="space-link" href="{% url 'bands:detail' link.score_id %}"><strong>{{ link.score.title }}</strong><p>{{ link.score.get_instrument_display }} · {{ link.score.get_difficulty_display }}</p></a>
-            {% if space.owner_id == request.user.pk or link.added_by_id == request.user.pk %}
-              <form method="post" action="{% url 'bands:space_remove_score' space.pk link.score_id %}">
-                {% csrf_token %}<button class="quiet" type="submit" aria-label="从清单移除 {{ link.score.title }}">移除</button>
-              </form>
-            {% endif %}
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p class="empty">在曲谱详情页选择「加入乐队」，队友就能在这里看到这份谱。</p>
-    {% endif %}
+    <ul class="space-list">
+      {% for chart in charts %}
+        <li class="space-row"><a class="space-link" href="{% url 'bands:space_chart' space.pk chart.pk %}"><strong>{{ chart.title }}</strong><p>第 {{ chart.revision }} 版</p></a></li>
+      {% empty %}
+        <li class="empty">新建一份和弦谱、排练谱，或上传已有曲谱。</li>
+      {% endfor %}
+    </ul>
+    <section class="space-panel space-chat" id="chat" aria-labelledby="chat-title">
+      <h2 id="chat-title">队内聊天</h2>
+      <div data-chat-history="{% url 'bands:space_chat_history' space.pk %}">{% include "bands/space_chat.html" %}</div>
+      <form class="space-form" method="post" action="{% url 'bands:space_chat' space.pk %}">
+        {% csrf_token %}
+        <label for="chat-body">消息</label>
+        <textarea id="chat-body" name="body" maxlength="1000" rows="2" required></textarea>
+        <button class="button secondary" type="submit">发送</button>
+      </form>
+    </section>
   </section>
   <div class="space-sidebar">
     <section class="space-panel">
       <h2>成员</h2>
       <ul class="space-members">
-        {% for member in members %}
-          <li>{{ member.first_name|default:member.username }}{% if member.pk == space.owner_id %} <span class="space-meta">创建者</span>{% endif %}</li>
+        {% for member, playing in members %}
+          <li>{{ member.first_name|default:member.username }}{% if member.pk == space.owner_id %} <span class="space-meta">创建者</span>{% endif %}<span class="space-meta"> · {{ playing|default:"待定" }}</span></li>
         {% endfor %}
       </ul>
+      <form class="space-form member-instrument" method="post" action="{% url 'bands:space_instrument' space.pk %}">
+        {% csrf_token %}
+        <label for="member-instrument">我的乐器或分工</label>
+        <input id="member-instrument" name="instrument" maxlength="40" value="{{ instrument }}" placeholder="例如：键盘 / 主唱">
+        <button class="button secondary" type="submit">保存分工</button>
+      </form>
     </section>
     {% if space.owner_id == request.user.pk %}
       <section class="space-panel">
